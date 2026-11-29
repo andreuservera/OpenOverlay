@@ -100,6 +100,19 @@ public class SessionInfoParserTests
     }
 
     [Fact]
+    public void Parse_ReadsEachCarsDistanceBehindTheLeader()
+    {
+        var yaml = ValidYaml.ReplaceLineEndings("\n").Replace(
+            "   ResultsPositions:\n",
+            "   ResultsPositions:\n   - Position: 19\n     ClassPosition: 18\n     CarIdx: 1\n     Lap: 2\n     Time: 351.2700\n     LapsComplete: 167\n");
+
+        var result = SessionInfoParser.Parse(yaml).Session.SessionInfo!.Sessions[0].ResultsPositions.Single();
+
+        Assert.Equal(2, result.Lap);
+        Assert.Equal(351.27, result.Time, precision: 4);
+    }
+
+    [Fact]
     public void Parse_NoTireCompoundTable_IsEmpty()
     {
         Assert.Empty(SessionInfoParser.Parse(ValidYaml).Session.DriverInfo!.DriverTires);

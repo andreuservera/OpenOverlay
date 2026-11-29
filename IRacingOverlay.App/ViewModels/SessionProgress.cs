@@ -81,7 +81,9 @@ public sealed class SessionProgress
     public int? TotalLaps { get; init; }
 
     /// <summary>In a timed session, the laps the player will have run when the clock runs out at their
-    /// current pace. Null when it's lap-limited, open, or there's no lap time to go on.</summary>
+    /// current pace; in a timed race, when the leader takes the chequered flag
+    /// (<see cref="TimedRaceFinish"/>), which is later. Null when it's lap-limited, open, or there's
+    /// no lap time to go on.</summary>
     public double? EstimatedTotalLaps { get; init; }
 
     public double? ElapsedSeconds { get; init; }
@@ -96,7 +98,7 @@ public sealed class SessionProgress
     public bool HasTime => ElapsedSeconds is not null;
 
     /// <summary>"7/24" in a lap race, "7/~23.8" when the total is estimated from the clock (the "~"
-    /// marks the estimate), "7" with no end.</summary>
+    /// marks the estimate; in a race, "~300.7" means the car finishes lap 301), "7" with no end.</summary>
     public string LapDisplay => CurrentLap is not { } lap
         ? "—"
         : TotalLaps is { } total
@@ -124,9 +126,14 @@ public sealed class SessionProgress
 
 internal static class SessionProgressBuilder
 {
-    public static SessionProgress Build(TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds)
+    /// <param name="raceFinish">When the race ends, for a timed race; without it the race's end is
+    /// estimated as if the overlay had just attached.</param>
+    public static SessionProgress Build(
+        TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds, TimedRaceFinish? raceFinish = null)
     {
-        int? lap = telemetry.HasVariable(TelemetryVarNames.Lap) ? Math.Max(0, telemetry.GetInt(TelemetryVarNames.Lap)) : null;
+        // The car's own lap even while a teammate drives it (the player-only Lap reads 0 then).
+        var ownLap = OwnCarLap.Read(telemetry, session);
+        int? lap = ownLap is { } own ? Math.Max(0, own.Lap) : null;
         var entry = CurrentSession.Entry(telemetry, session);
 
         var totalLaps = TotalLaps(telemetry, entry);
@@ -138,14 +145,18 @@ internal static class SessionProgressBuilder
             : telemetry.HasVariable(TelemetryVarNames.SessionTime) ? Math.Max(0, telemetry.GetDouble(TelemetryVarNames.SessionTime)) : null;
 
         double? estimatedTotal = null;
-        if (totalLaps is null && lap is { } current && remaining is { } secondsLeft)
+        if (totalLaps is null && lap is { } current && totalSeconds is not null)
         {
             var pace = SessionClock.ReferenceLapSeconds(telemetry, session, recentRacingLapSeconds);
-            if (pace > 0)
+            if ((raceFinish ?? new TimedRaceFinish()).PlayerDistanceAtTheFlag(telemetry, session, pace) is { } atTheFlag)
+            {
+                estimatedTotal = atTheFlag;
+            }
+            else if (pace > 0 && remaining is { } secondsLeft)
             {
                 // Distance run so far plus what the clock still allows; never fewer than the lap
                 // already under way, which the player completes whatever the clock says.
-                estimatedTotal = Math.Max(current, DistanceRun(telemetry, current) + (secondsLeft / pace));
+                estimatedTotal = Math.Max(current, DistanceRun(ownLap!.Value) + (secondsLeft / pace));
             }
         }
 
@@ -161,18 +172,10 @@ internal static class SessionProgressBuilder
     }
 
     /// <summary>Laps completed plus the fraction of the current one.</summary>
-    private static double DistanceRun(TelemetrySnapshot telemetry, int lap)
-    {
-        var completed = telemetry.HasVariable(TelemetryVarNames.LapCompleted)
-            ? telemetry.GetInt(TelemetryVarNames.LapCompleted)
-            : lap - 1;
-        var fraction = telemetry.HasVariable(TelemetryVarNames.LapDistPct)
-            ? Math.Clamp(telemetry.GetFloat(TelemetryVarNames.LapDistPct), 0, 1)
-            : 0;
-        return Math.Max(0, completed) + fraction;
-    }
+    private static double DistanceRun(OwnCarLap lap) =>
+        Math.Max(0, lap.LapCompleted) + Math.Clamp(lap.LapDistPct, 0, 1);
 
-    private static int? TotalLaps(TelemetrySnapshot telemetry, SessionEntry? entry)
+    internal static int? TotalLaps(TelemetrySnapshot telemetry, SessionEntry? entry)
     {
         if (telemetry.HasVariable(TelemetryVarNames.SessionLapsTotal))
         {
@@ -187,7 +190,7 @@ internal static class SessionProgressBuilder
             : null;
     }
 
-    private static double? TotalSeconds(TelemetrySnapshot telemetry, SessionEntry? entry)
+    internal static double? TotalSeconds(TelemetrySnapshot telemetry, SessionEntry? entry)
     {
         if (telemetry.HasVariable(TelemetryVarNames.SessionTimeTotal))
         {

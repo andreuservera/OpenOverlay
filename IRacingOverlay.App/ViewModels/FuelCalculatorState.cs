@@ -62,17 +62,22 @@ public sealed class FuelCalculatorState
     public bool IsShortOfFuel => CanProjectToFinish && FuelDeltaLiters < 0;
 
     /// <summary>
-    /// Liters to add. With a known finish that's the shortfall; without one (test drive, open
-    /// practice) there's no target to compute against, so the recommendation falls back to simply
-    /// topping the tank up to its maximum. Rounded up to a whole liter: iRacing's own pit black box
+    /// Liters to add. With a known finish that's the shortfall, up to what the tank takes; without
+    /// one (test drive, open practice) there's no target to compute against, so the recommendation
+    /// falls back to simply topping the tank up to its maximum. Rounded up to a whole liter: iRacing's own pit black box
     /// takes whole liters, and rounding down would leave you exactly short of the number just
     /// calculated.
     /// </summary>
     public double RefuelLiters => Math.Ceiling(RefuelNeededLiters);
 
     private double RefuelNeededLiters => CanProjectToFinish
-        ? Math.Max(0, -FuelDeltaLiters)
+        ? Math.Min(Math.Max(0, -FuelDeltaLiters), SpaceInTank)
         : HasTankCapacity ? Math.Max(0, TankCapacityLiters - LevelLiters) : 0;
+
+    /// <summary>What the tank still takes; unbounded while its size is unknown. A shortfall bigger
+    /// than that is more stops, not a bigger one: at Spa's 12 h the widget asked for 700 L into a
+    /// 110 L tank.</summary>
+    private double SpaceInTank => HasTankCapacity ? Math.Max(0, TankCapacityLiters - LevelLiters) : double.MaxValue;
 
     public bool NeedsRefuel => RefuelLiters > 0;
 

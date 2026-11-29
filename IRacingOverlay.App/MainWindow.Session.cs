@@ -84,6 +84,9 @@ public partial class MainWindow
             _garageTracker = new();
             _lineCrossings = new();
             _estTimeProfile = new();
+            _raceFinish = new();
+            _iRatingHold = new();
+            _gapAudit = new();
             _penaltyTracker = new();
             _flagPresenter = new();
             _lastPreGreenGrid = null;

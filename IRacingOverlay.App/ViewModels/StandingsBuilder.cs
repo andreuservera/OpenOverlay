@@ -122,7 +122,7 @@ internal static class StandingsBuilder
         // happens, as RaceLab does, instead of waiting for the line like Standings and iRacing's own
         // relative. Everything else in the row is untouched by it.
         var liveRanks = isRace && IsRacing(telemetry)
-            ? LiveRaceRanks(racing, carIdxLap, carIdxLapDistPct, results, positions)
+            ? LiveRaceRanks(racing, carIdxLap, carIdxLapDistPct, results, positions, standings)
             : null;
 
         // Otherwise race position comes from the standings order when it's available. iRacing's own
@@ -393,6 +393,7 @@ internal static class StandingsBuilder
     /// <param name="inGarage">Cars out of the race for now (<see cref="GarageTracker"/>): their
     /// rows stay, marked as absent. Race sessions only.</param>
     /// <param name="onOutLap">Cars on an out-lap (<see cref="PitStopTracker.OnOutLap"/>), tagged OUT.</param>
+    /// <param name="iRatingHold">Keeps the iRating estimate as the race ended while the field leaves.</param>
     public static List<StandingsRow> BuildStandings(
         TelemetrySnapshot telemetry,
         IracingSessionInfo? session,
@@ -401,7 +402,8 @@ internal static class StandingsBuilder
         LineCrossingTracker? crossings = null,
         Action<PreGreenGrid>? onPreGreenGrid = null,
         IReadOnlySet<int>? inGarage = null,
-        IReadOnlySet<int>? onOutLap = null)
+        IReadOnlySet<int>? onOutLap = null,
+        IRatingEstimateHold? iRatingHold = null)
     {
         if (session?.DriverInfo is not { } driverInfo || !HasTrackPositions(telemetry))
         {
@@ -418,7 +420,7 @@ internal static class StandingsBuilder
         // Highlighted and centred on: the car the camera is on (see FocusCarIdx).
         var playerCarIdx = FocusCarIdx(telemetry, driverInfo);
         var penaltiesOf = FlagBuilder.ReadCarPenalties(telemetry, driverInfo.DriverCarIdx);
-        var compoundOf = TireCompoundsOf(telemetry, driverInfo);
+        var compoundOf = TireCompoundsOf(telemetry, driverInfo, crossings);
 
         var distinctClasses = driverInfo.Drivers
             .Where(d => !d.IsPaceCar && !d.IsGhost)
@@ -431,13 +433,18 @@ internal static class StandingsBuilder
         var grid = StartingGrid(telemetry, session);
         var laps = new LapTimeSource(bestLaps, lastLaps, results);
 
-        // CarIdxLap is -1 whenever a car isn't on track — sitting in the garage, or back in the pit
-        // stall after a run — which says nothing about how many laps they actually ran. The last lap
-        // seen live comes first: it counts the same way, where the scoring table's "completed" is one
-        // fewer, and switching between the two made a car's count drop by one each time it went
-        // missing — seen live, spectating a race. The scoring table covers a car never seen live:
-        // a parked car has no lap in progress, so its completed figure is the right one to show.
-        // Still -1 with nothing scored either means the car genuinely has never been out.
+        // CarIdxLap is -1 whenever a car isn't in this client's telemetry: parked in the garage or
+        // the pit stall, or simply too far away, since iRacing only sends the nearest cars. In a
+        // race a car that isn't in the garage is taken to be still racing, on the lap after its
+        // last scored one (completed + 1 is the lap under way, the way CarIdxLap counts): holding
+        // the lap last seen left the leaders reading 0, the grid's lap, all race long. A parked car
+        // has no lap under way, so its completed figure is the one to show. Never fewer than the
+        // lap last seen live, or the count dropped by one each time a car went missing — seen
+        // live, spectating a race. Still -1 with nothing scored either means the car has never
+        // been out.
+        // Absent rows and laps under way out of sight only in a race; a test or unnamed session
+        // takes this path too, without them.
+        var isRace = IsRaceSession(telemetry, session);
         int LapCountOf(int carIdx)
         {
             var live = carIdx >= 0 && carIdx < currentLaps.Length ? currentLaps[carIdx] : -1;
@@ -446,12 +453,14 @@ internal static class StandingsBuilder
                 return live;
             }
 
-            if (crossings?.LastLapStarted(carIdx) is { } lastSeen)
-            {
-                return lastSeen;
-            }
-
-            return results.TryGetValue(carIdx, out var scored) && scored.LapsComplete > 0 ? scored.LapsComplete : live;
+            int? fromTheTable = !results.TryGetValue(carIdx, out var scored) ? null
+                : isRace && inGarage?.Contains(carIdx) != true ? scored.LapsComplete + 1
+                : scored.LapsComplete > 0 ? scored.LapsComplete
+                : null;
+            var lastSeen = crossings?.LastLapStarted(carIdx);
+            return fromTheTable is { } table
+                ? Math.Max(table, lastSeen ?? table)
+                : lastSeen ?? live;
         }
 
         // Practice and Qualifying both need every driver in the session ranked by their own best
@@ -473,8 +482,6 @@ internal static class StandingsBuilder
 
         var racing = Racing(driverInfo);
         var lapsCompleted = LineCrossingTracker.LapsCompleted(telemetry) ?? currentLaps;
-        // Absent rows only in a race; a test or unnamed session takes this path too, without them.
-        var isRace = IsRaceSession(telemetry, session);
 
         int LapsCompletedOf(int carIdx) =>
             carIdx < lapsCompleted.Length && lapsCompleted[carIdx] >= 0 ? lapsCompleted[carIdx]
@@ -591,6 +598,11 @@ internal static class StandingsBuilder
 
         var fastestLapByClass = FastestLapByClass(ordered, laps.Best);
         var iRatingDeltaByCarIdx = EstimateIRatingDeltas(ordered);
+        if (iRatingHold is not null)
+        {
+            iRatingDeltaByCarIdx = iRatingHold.Apply(
+                CurrentSession.Number(telemetry, session), IsAfterTheFlag(telemetry), ordered, iRatingDeltaByCarIdx);
+        }
 
         // Ranked last of all and only now: a ghost player is listed, but takes no place, gap or
         // iRating duel from anyone in the race.
@@ -659,13 +671,82 @@ internal static class StandingsBuilder
     }
 
     /// <summary>
-    /// Every car's place in the race right now, overall and in its class, by how far round the race
-    /// it is (<see cref="TrackPosition.RaceDistance"/>). It knows only where cars are, not what
-    /// official scoring decides on its own — that catches up as each car crosses the line. A car
-    /// iRacing can't place this tick (towed) is counted at the start of the lap after its last
-    /// scored one; one that has never been out isn't counted. Grid ties fall to official order.
+    /// Every car's place in the race right now, overall and in its class. The official order
+    /// (Standings, from CarIdxPosition) is the base, and the cars iRacing places on track this tick
+    /// are re-sorted among the places they hold by how far round the race they are
+    /// (<see cref="TrackPosition.RaceDistance"/>): a pass between them shows the moment it happens.
+    /// A car iRacing doesn't place keeps its official place.
+    ///
+    /// That last part is what a big field needs: iRacing only sends the positions of the cars
+    /// nearest the player (about 35 of 50 at Spa's 12 h, 2026-11-28, the leaders among the missing),
+    /// and counting each car it didn't send at the start of its lap put every one of them on the
+    /// player's lap but further up the road behind the player — the position read far too good,
+    /// and came right only near the end of the lap, where few such cars are left.
+    ///
+    /// Without an official order (no Standings yet) it is race distance alone, a car iRacing can't
+    /// place counted at the start of the lap after its last scored one.
     /// </summary>
     private static Dictionary<int, (int Position, int ClassPosition)> LiveRaceRanks(
+        IReadOnlyList<DriverEntry> racing,
+        int[] laps,
+        float[] lapDistPct,
+        IReadOnlyDictionary<int, SessionResultPosition> results,
+        int[]? positions,
+        IReadOnlyList<StandingsRow>? standings)
+    {
+        var racingByCarIdx = racing.ToDictionary(d => d.CarIdx);
+        var official = (standings ?? [])
+            .Where(row => !row.IsGhost && row.Position > 0 && racingByCarIdx.ContainsKey(row.CarIdx))
+            .OrderBy(row => row.Position)
+            .Select(row => row.CarIdx)
+            .ToList();
+        if (official.Count == 0)
+        {
+            return RaceDistanceRanks(racing, laps, lapDistPct, results, positions);
+        }
+
+        // The places held by cars on track this tick, refilled with those same cars furthest first.
+        var onTrack = new List<(int Slot, int CarIdx, double RaceDistance)>();
+        for (var slot = 0; slot < official.Count; slot++)
+        {
+            if (TrackPosition.Read(laps, lapDistPct, official[slot]) is { } where)
+            {
+                onTrack.Add((slot, official[slot], where.RaceDistance));
+            }
+        }
+
+        var furthestFirst = onTrack.OrderByDescending(car => car.RaceDistance).ThenBy(car => car.Slot).ToList();
+        for (var i = 0; i < onTrack.Count; i++)
+        {
+            official[onTrack[i].Slot] = furthestFirst[i].CarIdx;
+        }
+
+        // A car on track with no official place yet goes after the classified ones.
+        var listed = official.ToHashSet();
+        official.AddRange(racing
+            .Where(d => !listed.Contains(d.CarIdx))
+            .Select(d => (d.CarIdx, Where: TrackPosition.Read(laps, lapDistPct, d.CarIdx)))
+            .Where(car => car.Where is not null)
+            .OrderByDescending(car => car.Where!.Value.RaceDistance)
+            .Select(car => car.CarIdx));
+
+        var ranks = new Dictionary<int, (int, int)>();
+        var classRank = new Dictionary<int, int>();
+        for (var i = 0; i < official.Count; i++)
+        {
+            var driver = racingByCarIdx[official[i]];
+            var inClass = classRank.GetValueOrDefault(driver.CarClassID) + 1;
+            classRank[driver.CarClassID] = inClass;
+            ranks[driver.CarIdx] = (i + 1, inClass);
+        }
+
+        return ranks;
+    }
+
+    /// <summary>Every car's place by race distance alone; a car iRacing can't place this tick
+    /// (towed, or not sent) is counted at the start of the lap after its last scored one, one that
+    /// has never been out isn't counted. Grid ties fall to official order.</summary>
+    private static Dictionary<int, (int Position, int ClassPosition)> RaceDistanceRanks(
         IReadOnlyList<DriverEntry> racing,
         int[] laps,
         float[] lapDistPct,
@@ -806,6 +887,11 @@ internal static class StandingsBuilder
 
     /// <summary>irsdk_SessionState: 4 = racing.</summary>
     private const int SessionStateRacing = 4;
+
+    /// <summary>The chequered flag is out, or the cool-down after it.</summary>
+    private static bool IsAfterTheFlag(TelemetrySnapshot telemetry) =>
+        telemetry.HasVariable(TelemetryVarNames.SessionState) &&
+        telemetry.GetInt(TelemetryVarNames.SessionState) > SessionStateRacing;
 
     /// <summary>The cars in the race: no pace car, and no spectators driving as ghosts — they are
     /// invisible to the field and not scored, so they take no place and no part in the iRating.</summary>
@@ -1357,8 +1443,11 @@ internal static class StandingsBuilder
     }
 
     /// <summary>Each car's current tyre, from CarIdxTireCompound named through the session's
-    /// compound table. Resolved once per compound index per build.</summary>
-    private static Func<int, TireCompound?> TireCompoundsOf(TelemetrySnapshot telemetry, DriverInfoSection driverInfo)
+    /// compound table. Resolved once per compound index per build. A car out of this client's
+    /// telemetry reads -1; with <paramref name="lastSeen"/> it keeps the tyre it was last seen on
+    /// rather than flickering off and on as it comes in and out of range.</summary>
+    private static Func<int, TireCompound?> TireCompoundsOf(
+        TelemetrySnapshot telemetry, DriverInfoSection driverInfo, LineCrossingTracker? lastSeen = null)
     {
         var compounds = TryGetIntArray(telemetry, TelemetryVarNames.CarIdxTireCompound);
         if (compounds is null)
@@ -1375,6 +1464,11 @@ internal static class StandingsBuilder
             }
 
             var index = compounds[carIdx];
+            if (index < 0 && lastSeen?.LastTireCompound(carIdx) is { } held)
+            {
+                index = held;
+            }
+
             if (!named.TryGetValue(index, out var compound))
             {
                 compound = TireCompound.Resolve(index, driverInfo.DriverTires);

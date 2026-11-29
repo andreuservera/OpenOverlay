@@ -145,8 +145,12 @@ public sealed class SessionResultPosition
     public int CarIdx { get; set; }
     public int Position { get; set; }
     public int ClassPosition { get; set; }
+    /// <summary>In a race, whole laps behind the overall leader.</summary>
     public int Lap { get; set; }
     public int LapsComplete { get; set; }
+
+    /// <summary>In a race, seconds behind the overall leader (0 for the leader).</summary>
+    public double Time { get; set; }
 
     /// <summary>Best lap time in seconds, or -1 when the car has never set one.</summary>
     public double FastestTime { get; set; }
