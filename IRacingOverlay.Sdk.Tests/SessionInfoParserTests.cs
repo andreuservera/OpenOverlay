@@ -70,6 +70,21 @@ public class SessionInfoParserTests
     }
 
     [Fact]
+    public void Parse_ReadsTheIncidentThresholds()
+    {
+        // As a 12 h team race writes them: a drive-through at 50, then every 20, out at 150.
+        var yaml = ValidYaml.ReplaceLineEndings("\n").Replace(
+            " TeamRacing: 1\n",
+            " TeamRacing: 1\n WeekendOptions:\n  IncidentLimit: 150\n  IncidentWarningInitialLimit: 50\n  IncidentWarningSubsequentLimit: 20\n");
+
+        var options = SessionInfoParser.Parse(yaml).Session.WeekendInfo!.WeekendOptions!;
+
+        Assert.Equal("150", options.IncidentLimit);
+        Assert.Equal("50", options.IncidentWarningInitialLimit);
+        Assert.Equal("20", options.IncidentWarningSubsequentLimit);
+    }
+
+    [Fact]
     public void Parse_ReadsTheStartingGrid()
     {
         // As a recorded race writes it: a top-level block, both positions 0-based.

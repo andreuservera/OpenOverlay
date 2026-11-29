@@ -94,7 +94,7 @@ internal static class CockpitModules
             state => state.Incidents is not { } incidents
                 ? new CockpitReading("—")
                 : new CockpitReading(
-                    incidents.Limit is { } limit
+                    incidents.NextLimit is { } limit
                         ? string.Create(CultureInfo.InvariantCulture, $"{incidents.CountedTotal} / {limit}")
                         : incidents.CountedTotal.ToString(CultureInfo.InvariantCulture),
                     incidents.Severity switch

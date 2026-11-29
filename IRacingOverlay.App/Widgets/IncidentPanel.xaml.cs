@@ -59,14 +59,15 @@ public partial class IncidentPanel : UserControl
         // colour and carries the "/ limit".
         MyCountText.Foreground = isTeamRace ? StatePalette.TextPrimary : severity;
         TeamCountText.Foreground = severity;
-        var limitText = state.Limit is { } limit ? $" / {limit.ToString(CultureInfo.InvariantCulture)}" : "";
+        var limitText = state.NextLimit is { } limit ? $" / {limit.ToString(CultureInfo.InvariantCulture)}" : "";
         MyLimitRun.Text = isTeamRace ? "" : limitText;
         TeamLimitRun.Text = isTeamRace ? limitText : "";
 
-        if (state.Limit is { } cap && cap > 0)
+        // The bar runs from the last threshold to the next, so it empties again after each drive-through.
+        if (state.Progress is { } progress)
         {
             LimitTrack.Visibility = Visibility.Visible;
-            _limitFraction = Math.Clamp((double)state.CountedTotal / cap, 0, 1);
+            _limitFraction = progress;
             LimitFill.Fill = state.Severity == IncidentSeverity.Normal ? StatePalette.TextSecondary : severity;
             SizeLimitFill();
         }

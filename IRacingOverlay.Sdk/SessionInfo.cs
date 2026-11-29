@@ -40,6 +40,13 @@ public sealed class WeekendOptionsSection
 {
     /// <summary>Incident points before disqualification, e.g. "17", or "unlimited".</summary>
     public string? IncidentLimit { get; set; }
+
+    /// <summary>Incident points that bring the first drive-through penalty, e.g. "50"; "0" or absent
+    /// when the session has none.</summary>
+    public string? IncidentWarningInitialLimit { get; set; }
+
+    /// <summary>Further incident points that bring each next drive-through after the first, e.g. "20".</summary>
+    public string? IncidentWarningSubsequentLimit { get; set; }
 }
 
 public sealed class DriverInfoSection

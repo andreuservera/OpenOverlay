@@ -20,10 +20,19 @@ internal static class IncidentBuilder
         int? team = session?.WeekendInfo?.TeamRacing == 1 && telemetry.HasVariable(TelemetryVarNames.PlayerCarTeamIncidentCount)
             ? telemetry.GetInt(TelemetryVarNames.PlayerCarTeamIncidentCount)
             : null;
-        int? limit = int.TryParse(session?.WeekendInfo?.WeekendOptions?.IncidentLimit, out var parsed) && parsed > 0
-            ? parsed
-            : null;
+        var options = session?.WeekendInfo?.WeekendOptions;
 
-        return new IncidentState { MyIncidentCount = mine, TeamIncidentCount = team, Limit = limit, LatestReport = latestReport };
+        return new IncidentState
+        {
+            MyIncidentCount = mine,
+            TeamIncidentCount = team,
+            Limit = Points(options?.IncidentLimit),
+            FirstDriveThroughAt = Points(options?.IncidentWarningInitialLimit),
+            DriveThroughEvery = Points(options?.IncidentWarningSubsequentLimit),
+            LatestReport = latestReport,
+        };
     }
+
+    /// <summary>A points threshold from the YAML; "unlimited", "0" or nothing reads as none.</summary>
+    private static int? Points(string? value) => int.TryParse(value, out var parsed) && parsed > 0 ? parsed : null;
 }
