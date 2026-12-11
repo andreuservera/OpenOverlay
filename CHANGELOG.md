@@ -2,6 +2,20 @@
 
 All notable changes to OpenOverlay, newest first.
 
+### [0.16.2] - 2026-11-29
+
+#### Changed
+- Timed races: the lap count now estimates where you'll be when the leader takes the chequered flag, a lap after their white flag at the first crossing after 0:00, with a decimal ("299/~300.7" means you finish lap 301); the fuel calculator fuels those laps too.
+
+#### Fixed
+- Incidents: in sessions with drive-through penalties the count runs to the next one ("13 / 50", then 70, 90…) instead of only to the disqualification limit, in the incident widget, the Cockpit and the tables.
+- Relative: in big fields your position no longer reads better than it is when iRacing doesn't send the cars far up the road.
+- Standings: cars too far away for iRacing to send keep counting their laps (the leaders no longer sit on lap 0) and keep their last tyre compound instead of it coming and going.
+- Team races: while a teammate drives, the lap counter, the fuel history and the opening-lap blue flag follow your car instead of reading lap 0.
+- Fuel calculator: the refuel asked for is never more than fits in the tank.
+- The iRating estimate keeps its last good value after the flag instead of changing as drivers leave.
+
+
 ### [0.16.1] - 2026-11-27
 
 #### Fixed
