@@ -510,7 +510,7 @@ public sealed class FasterRow(CornerGap g)
 
     public string Verdict { get; } = T($"coaching.faster.verdict.{g.Verdict.ToString().ToLowerInvariant()}");
 
-    public bool IsTechnique => g.Verdict == GapVerdict.Technique;
+    public bool IsTechnique => Gap.Verdict == GapVerdict.Technique;
 
     public string Differences { get; } = string.Join(", ", g.Differences.Select(d =>
         F($"coaching.faster.diff.{d.Measure}.{(d.Amount > 0 ? "more" : "less")}", Math.Round(Math.Abs(d.Amount)).ToString("0", Format.Culture))

@@ -30,10 +30,10 @@ public sealed class TableConditions
 
     public string HumidityDisplay => HumidityPct is { } pct ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}%" : "—";
 
-    /// <summary>"7/17" against the limit, a bare "7" when the session has none.</summary>
+    /// <summary>"7/17" against the next threshold (drive-through or limit), a bare "7" when the session has none.</summary>
     public string IncidentsDisplay => Incidents is not { } incidents
         ? "—"
-        : incidents.Limit is { } limit
+        : incidents.NextLimit is { } limit
             ? string.Create(CultureInfo.InvariantCulture, $"{incidents.CountedTotal}/{limit}")
             : incidents.CountedTotal.ToString(CultureInfo.InvariantCulture);
 

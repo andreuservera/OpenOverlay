@@ -26,6 +26,7 @@ internal sealed class LineCrossingTracker
     private readonly Dictionary<int, double> _finishedAt = new();
     private readonly Dictionary<int, int> _heldPositions = new();
     private readonly Dictionary<int, int> _lapsStarted = new();
+    private readonly Dictionary<int, int> _tireCompounds = new();
     private double? _chequerAt;
     private int? _leaderLaps;
     private int? _sessionNum;
@@ -68,6 +69,7 @@ internal sealed class LineCrossingTracker
             _finishedAt.Clear();
             _heldPositions.Clear();
             _lapsStarted.Clear();
+            _tireCompounds.Clear();
             _chequerAt = null;
             _leaderLaps = null;
         }
@@ -82,6 +84,18 @@ internal sealed class LineCrossingTracker
                 if (started[carIdx] >= 0)
                 {
                     _lapsStarted[carIdx] = started[carIdx];
+                }
+            }
+        }
+
+        if (telemetry.HasVariable(TelemetryVarNames.CarIdxTireCompound))
+        {
+            var compounds = telemetry.GetIntArray(TelemetryVarNames.CarIdxTireCompound);
+            for (var carIdx = 0; carIdx < compounds.Length; carIdx++)
+            {
+                if (compounds[carIdx] >= 0)
+                {
+                    _tireCompounds[carIdx] = compounds[carIdx];
                 }
             }
         }
@@ -181,6 +195,12 @@ internal sealed class LineCrossingTracker
     /// -1: the lap it was on before dropping out of this client's telemetry. Null if never seen.</summary>
     public int? LastLapStarted(int carIdx) =>
         _lapsStarted.TryGetValue(carIdx, out var lap) ? lap : null;
+
+    /// <summary>The last CarIdxTireCompound seen for <paramref name="carIdx"/> this session, kept while
+    /// it reads -1: a car out of this client's telemetry (too far away for iRacing to send it) is
+    /// still on the tyre it was last seen on, which only changes in a pit stop. Null if never seen.</summary>
+    public int? LastTireCompound(int carIdx) =>
+        _tireCompounds.TryGetValue(carIdx, out var compound) ? compound : null;
 
     /// <summary>The most recent crossing seen for <paramref name="carIdx"/>: the lap it completed and when.</summary>
     public (int Lap, double Time)? LastCrossing(int carIdx) =>

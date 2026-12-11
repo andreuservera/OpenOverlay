@@ -41,7 +41,10 @@ internal sealed class FuelCalculatorBuilder
         _ownsLog = ownsLog;
     }
 
-    public FuelCalculatorState Build(TelemetrySnapshot telemetry, IracingSessionInfo? session, FuelCalculatorOptions options)
+    /// <param name="raceFinish">When a timed race ends (<see cref="TimedRaceFinish"/>); without it the
+    /// end is estimated as if the overlay had just attached.</param>
+    public FuelCalculatorState Build(
+        TelemetrySnapshot telemetry, IracingSessionInfo? session, FuelCalculatorOptions options, TimedRaceFinish? raceFinish = null)
     {
         if (!telemetry.HasVariable(TelemetryVarNames.FuelLevel))
         {
@@ -61,7 +64,7 @@ internal sealed class FuelCalculatorBuilder
         var usages = _laps.FuelPerLap;
         var average = LapLog.TrailingAverage(usages, options.AverageSource.WindowLaps());
         var lapsRemainingWithFuel = average > 0 ? levelLiters / average : 0;
-        var lapsLeftInSession = EstimateLapsLeftInSession(telemetry, session, _laps.RecentLapSeconds());
+        var lapsLeftInSession = EstimateLapsLeftInSession(telemetry, session, _laps.RecentLapSeconds(), raceFinish ?? new TimedRaceFinish());
 
         var fuelToFinish = 0.0;
         var fuelDelta = 0.0;
@@ -108,13 +111,15 @@ internal sealed class FuelCalculatorBuilder
     }
 
     /// <summary>
-    /// Laps left to run. Prefers iRacing's own lap counter; for a timed session (where that counter
-    /// reports "no limit") it falls back to the session clock divided by lap time — the player's own
-    /// recent racing laps, never an out lap or the formation lap. Rounded up because a timed race
-    /// ends when the leader completes the lap in progress as the clock hits zero — the part-lap
-    /// still has to be fuelled.
+    /// Laps left to run. Prefers iRacing's own lap counter. In a timed race it is the distance from
+    /// here to the flag (<see cref="TimedRaceFinish"/>): the leader's white flag comes at their first
+    /// crossing after the clock and the chequered flag a lap later, and the player finishes the lap
+    /// they are on by then — one or two laps more than the clock alone, all of which need fuel.
+    /// Any other timed session falls back to the clock divided by lap time — the player's own recent
+    /// racing laps, never an out lap or the formation lap — rounded up, the part-lap being run too.
     /// </summary>
-    private static double? EstimateLapsLeftInSession(TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds)
+    private static double? EstimateLapsLeftInSession(
+        TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds, TimedRaceFinish raceFinish)
     {
         if (SessionClock.LapsRemaining(telemetry) is { } laps)
         {
@@ -122,6 +127,12 @@ internal sealed class FuelCalculatorBuilder
         }
 
         var lapTime = SessionClock.ReferenceLapSeconds(telemetry, session, recentRacingLapSeconds);
+        if (raceFinish.PlayerFinalLaps(telemetry, session, lapTime) is { } finalLaps &&
+            OwnCarLap.Read(telemetry, session) is { } own)
+        {
+            return Math.Max(0, finalLaps - (Math.Max(0, own.LapCompleted) + Math.Clamp(own.LapDistPct, 0, 1)));
+        }
+
         return SessionClock.TimeRemaining(telemetry) is { } secondsRemaining and > 0 && lapTime > 0
             ? Math.Ceiling(secondsRemaining / lapTime)
             : null;

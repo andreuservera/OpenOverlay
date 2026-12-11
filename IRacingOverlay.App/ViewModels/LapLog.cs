@@ -32,6 +32,7 @@ internal sealed class LapLog
     private readonly List<double> _fuelPerLap = [];
     private readonly List<double> _lapSeconds = [];
     private int? _lap;
+    private int? _sessionNum;
     private double _windowFuel;
     private double _windowStartTime;
     private bool _windowDirty;
@@ -77,7 +78,14 @@ internal sealed class LapLog
         var isOnTrack = !telemetry.HasVariable(TelemetryVarNames.IsOnTrack) || telemetry.GetBool(TelemetryVarNames.IsOnTrack);
         var unrepresentative = IsOnPitRoad(telemetry) || IsOutsideRacing(telemetry);
 
-        if (_lap is null || lap < _lap)
+        // A new session (practice to qualifying to race) starts over; a lap counter running backwards
+        // in the car does too. Out of the car it doesn't: iRacing's player-only Lap reads 0 there,
+        // and in a team race that is every teammate's stint — the history was wiped at each driver
+        // swap (Spa 12 h, 2026-11-28).
+        var sessionNum = telemetry.HasVariable(TelemetryVarNames.SessionNum) ? telemetry.GetInt(TelemetryVarNames.SessionNum) : (int?)null;
+        var newSession = sessionNum is { } number && _sessionNum is { } previous && number != previous;
+        _sessionNum = sessionNum ?? _sessionNum;
+        if (_lap is null || newSession || (lap < _lap && isOnTrack))
         {
             // First sample, or a new session reset the lap counter: start over rather than carry the
             // last session's laps into this one. Seeding _wasOnTrack from now keeps the very first

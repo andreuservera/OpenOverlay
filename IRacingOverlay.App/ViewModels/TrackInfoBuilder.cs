@@ -11,7 +11,9 @@ internal static class TrackInfoBuilder
 {
     /// <param name="recentRacingLapSeconds">The player's recent racing pace (<see cref="LapLog"/>), for
     /// the lap total of a timed session; 0 falls back to their last/best lap.</param>
-    public static TrackInfoState Build(TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds = 0)
+    /// <param name="raceFinish">When a timed race ends, for its lap total.</param>
+    public static TrackInfoState Build(
+        TelemetrySnapshot telemetry, IracingSessionInfo? session, double recentRacingLapSeconds = 0, TimedRaceFinish? raceFinish = null)
     {
         var trackName = session?.WeekendInfo?.TrackDisplayShortName;
         if (string.IsNullOrWhiteSpace(trackName))
@@ -50,7 +52,7 @@ internal static class TrackInfoBuilder
             HumidityPct = GetFloatOrZero(telemetry, TelemetryVarNames.RelativeHumidity) * 100,
             Condition = WeatherBuilder.Condition(telemetry),
             TimeRemainingSeconds = SessionClock.TimeRemaining(telemetry),
-            Progress = SessionProgressBuilder.Build(telemetry, session, recentRacingLapSeconds),
+            Progress = SessionProgressBuilder.Build(telemetry, session, recentRacingLapSeconds, raceFinish),
             UnitSystem = Units.Read(telemetry),
         };
     }

@@ -109,10 +109,12 @@ internal static class FlagBuilder
     /// The flag isn't dropped on these laps, only checked (<see cref="CheckOpeningLapBlue"/>): a
     /// player towed or stuck on lap 1 is lapped for real on lap 2, and a faster class can come
     /// through at any time.
+    ///
+    /// The car's own lap is read even while a teammate drives it: the player-only LapCompleted reads 0
+    /// then, which kept this check on for whole stints of a 12 h team race.
     /// </summary>
     private static bool OnTheOpeningLapsOfARace(TelemetrySnapshot telemetry, IracingSessionInfo? session) =>
-        telemetry.HasVariable(TelemetryVarNames.LapCompleted) &&
-        telemetry.GetInt(TelemetryVarNames.LapCompleted) < 2 &&
+        OwnCarLap.Read(telemetry, session) is { LapCompleted: < 2 } &&
         (CurrentSession.Entry(telemetry, session)?.SessionType ?? "").Contains("Race", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>How close behind on the road a car of a faster class has to be to account for a
@@ -127,7 +129,7 @@ internal static class FlagBuilder
     /// </summary>
     internal static OpeningLapBlue CheckOpeningLapBlue(TelemetrySnapshot telemetry, IracingSessionInfo? session)
     {
-        var lapCompleted = telemetry.GetInt(TelemetryVarNames.LapCompleted);
+        var lapCompleted = OwnCarLap.Read(telemetry, session)?.LapCompleted ?? 0;
         if (session?.DriverInfo is not { } driverInfo ||
             !telemetry.HasVariable(TelemetryVarNames.CarIdxLap) ||
             !telemetry.HasVariable(TelemetryVarNames.CarIdxLapDistPct))

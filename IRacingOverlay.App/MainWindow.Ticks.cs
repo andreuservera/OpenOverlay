@@ -87,6 +87,8 @@ public partial class MainWindow
         // curve is learned from wherever the cars are each tick.
         _lineCrossingGuard.Run(() => _lineCrossings.Update(telemetry, session), GuardStage.Build);
         _estTimeProfileGuard.Run(() => _estTimeProfile.Update(telemetry, session), GuardStage.Build);
+        // Every tick too: a timed race's end hangs on the leader's lap the moment the clock runs out.
+        _raceFinishGuard.Run(() => _raceFinish.Update(telemetry, session, LogScoredLapDelay), GuardStage.Build);
         _lapLogGuard.Run(() => _lapLog.Observe(telemetry), GuardStage.Build);
         _penaltyGuard.Run(() =>
         {
@@ -120,10 +122,19 @@ public partial class MainWindow
             if (_standingsGuard.TryRun(
                     () => StandingsBuilder.BuildStandings(
                         telemetry, session, _sessionBestLapTracker, _pitStopTracker.LastStops, _lineCrossings,
-                        _logPreGreenGrid ??= LogPreGreenGrid, _garageTracker.InGarage, _pitStopTracker.OnOutLap),
+                        _logPreGreenGrid ??= LogPreGreenGrid, _garageTracker.InGarage, _pitStopTracker.OnOutLap, _iRatingHold),
                     out var standings))
             {
                 _latestStandings = standings;
+                _gapAuditGuard.Run(
+                    () =>
+                    {
+                        if (_gapAudit.Due(telemetry, session, standings) is { } gaps)
+                        {
+                            LogStandingsGaps(gaps);
+                        }
+                    },
+                    GuardStage.Build);
             }
 
             PerfProbe.End("standings.order", standingsMark);
@@ -190,7 +201,7 @@ public partial class MainWindow
         Feed(
             WidgetCatalog.Standings,
             Standings,
-            () => (Progress: SessionProgressBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds()), Conditions: TableConditions.Build(telemetry, session)),
+            () => (Progress: SessionProgressBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds(), _raceFinish), Conditions: TableConditions.Build(telemetry, session)),
             (widget, info) =>
             {
                 widget.SetProgress(info.Progress);
@@ -200,7 +211,7 @@ public partial class MainWindow
         Feed(
             WidgetCatalog.Relative,
             Relative,
-            () => (Progress: SessionProgressBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds()), Conditions: TableConditions.Build(telemetry, session)),
+            () => (Progress: SessionProgressBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds(), _raceFinish), Conditions: TableConditions.Build(telemetry, session)),
             (widget, info) =>
             {
                 widget.SetProgress(info.Progress);
@@ -221,13 +232,13 @@ public partial class MainWindow
         Feed(WidgetCatalog.Delta, Delta, () => DeltaBuilder.Build(telemetry, _vm.DeltaReference),
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateDelta(state));
 
-        Feed(WidgetCatalog.FuelCalculator, FuelCalculator, () => _fuelCalculatorBuilder.Build(telemetry, session, _vm.FuelCalculatorOptions),
+        Feed(WidgetCatalog.FuelCalculator, FuelCalculator, () => _fuelCalculatorBuilder.Build(telemetry, session, _vm.FuelCalculatorOptions, _raceFinish),
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateFuelCalculator(state));
 
         Feed(WidgetCatalog.Incident, Incidents, () => IncidentBuilder.Build(telemetry, session, _incidentReports.Latest),
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateIncident(state));
 
-        Feed(WidgetCatalog.TrackInfo, TrackInfo, () => TrackInfoBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds()),
+        Feed(WidgetCatalog.TrackInfo, TrackInfo, () => TrackInfoBuilder.Build(telemetry, session, _lapLog.RecentLapSeconds(), _raceFinish),
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateTrackInfo(state));
 
         // Every tick: the wind arrow follows the car's heading, which changes through every corner.
@@ -262,6 +273,31 @@ public partial class MainWindow
                 ["lapCompleted"] = check.LapCompleted.ToString(CultureInfo.InvariantCulture),
                 ["player"] = check.Player is { } where ? FormatTrackPosition(where) : "-",
                 ["byCarIdx"] = check.ByCarIdx?.ToString(CultureInfo.InvariantCulture) ?? "-",
+            });
+
+    private static void LogScoredLapDelay(ScoredLapDelay delay) =>
+        AppLog.Info(
+            "Race finish",
+            "Scoring table delay",
+            new Dictionary<string, string>
+            {
+                ["samples"] = delay.Samples.ToString(CultureInfo.InvariantCulture),
+                ["median"] = delay.Median.ToString("0.00", CultureInfo.InvariantCulture),
+                ["min"] = delay.Min.ToString("0.00", CultureInfo.InvariantCulture),
+                ["max"] = delay.Max.ToString("0.00", CultureInfo.InvariantCulture),
+            });
+
+    // Every few minutes of a race: the Standings' gaps next to iRacing's scoring table, to see how far
+    // they drift apart while the cars out of sight aren't sent.
+    private static void LogStandingsGaps(StandingsGapComparison gaps) =>
+        AppLog.Info(
+            "Standings",
+            "Gaps vs scoring table",
+            new Dictionary<string, string>
+            {
+                ["disagreeing"] = gaps.Disagreeing.ToString(CultureInfo.InvariantCulture),
+                ["player"] = gaps.Player,
+                ["cars"] = gaps.Cars,
             });
 
     private static void LogOpeningLapLapped(OpeningLapLapped lapped) =>
