@@ -8,18 +8,22 @@ namespace IRacingOverlay.Sdk.Interop;
 /// </summary>
 public static class IrsdkParser
 {
-    // iRacing writes the session-info YAML blob using the Windows-1252 codepage, not UTF-8 —
-    // decoding it as UTF-8 turns any accented or special character (é, ñ, ö, …) into a replacement
-    // glyph, since almost no single high-order byte is valid UTF-8 on its own. Registering the
-    // codepages provider is required on .NET Core/5+, where 1252 isn't available by default. Both
-    // steps must happen in the static constructor's *body* — a field initializer runs before it,
-    // not after, so GetEncoding(1252) would fail if it ran as a field initializer instead.
-    private static readonly Encoding SessionInfoEncoding;
+    // iRacing used to write the session-info YAML blob in the Windows-1252 codepage, and now writes
+    // it in UTF-8 (WeekendInfo reads "Encoding: UTF8", seen from build 2026.12.08). Each read as the
+    // other garbles names: 1252 read as UTF-8 turns é into a replacement glyph, and UTF-8 read as
+    // 1252 turns "Nicolás" into "NicolÃ¡s" (seen live at Spa, 2026-12-12). So the blob is read as
+    // UTF-8 when it is valid UTF-8, and as 1252 otherwise: real 1252 text with any accent in it is
+    // almost never valid UTF-8. Registering the codepages provider is required on .NET Core/5+,
+    // where 1252 isn't available by default. Both steps must happen in the static constructor's
+    // *body* — a field initializer runs before it, not after, so GetEncoding(1252) would fail if it
+    // ran as a field initializer instead.
+    private static readonly Encoding LegacySessionInfoEncoding;
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
 
     static IrsdkParser()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        SessionInfoEncoding = Encoding.GetEncoding(1252);
+        LegacySessionInfoEncoding = Encoding.GetEncoding(1252);
     }
 
     public static IrsdkHeader ParseHeader(ReadOnlySpan<byte> buffer)
@@ -153,7 +157,14 @@ public static class IrsdkParser
             slice = slice[..nul];
         }
 
-        return SessionInfoEncoding.GetString(slice);
+        try
+        {
+            return StrictUtf8.GetString(slice);
+        }
+        catch (DecoderFallbackException)
+        {
+            return LegacySessionInfoEncoding.GetString(slice);
+        }
     }
 
     private static int ReadInt32(ReadOnlySpan<byte> buffer, int offset) =>
