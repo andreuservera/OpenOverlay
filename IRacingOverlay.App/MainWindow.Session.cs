@@ -86,7 +86,6 @@ public partial class MainWindow
             _estTimeProfile = new();
             _raceFinish = new();
             _iRatingHold = new();
-            _gapAudit = new();
             _penaltyTracker = new();
             _flagPresenter = new();
             _lastPreGreenGrid = null;

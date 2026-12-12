@@ -438,62 +438,126 @@ public class SpaTwelveHourFixesTests
         Assert.True(state.IsShortOfFuel);
     }
 
-    // ---- Standings gaps next to the scoring table (log only) ----
-
-    private static StandingsRow GapRow(int carIdx, int position, double gap, int lapsDown = 0, int classId = 1) => new()
-    {
-        CarIdx = carIdx, Position = position, ClassPosition = position, Name = $"Driver {carIdx}", CarNumber = $"{carIdx + 20}",
-        IsPlayer = carIdx == 0, OnPitRoad = false, CurrentLap = 10, LastLapTime = 143, BestLapTime = 142, IsMultiClass = false,
-        IRating = 2000, LicString = "A 4.99", IRatingDelta = 0, IsSessionFastestLap = false, CarClassID = classId,
-        GapToLeaderSeconds = gap, LapsDown = lapsDown,
-    };
+    // ---- Spa 12 h league race (2026-12-12): GTP and GT3, 56 cars ----
 
     [Fact]
-    public void GapAudit_PutsEachGapBesideTheScoringTables()
+    public void TimedRace_TheGetInCountdownThenNoClockAtTheGreen_IsNotTheClockRunningOut()
     {
-        // Car 3 is out of sight: we last measured it 20 s back, iRacing has it a lap down.
-        var session = Race(
-        [
-            new() { CarIdx = 4, Position = 1, Time = 0, Lap = 0 },
-            new() { CarIdx = 3, Position = 2, Time = 31.2, Lap = 1 },
-            new() { CarIdx = 0, Position = 3, Time = 45.0, Lap = 1 },
-        ]);
-        var snapshot = Tick([9.10, -1, -1, -1, 10.2], [3, 0, 0, 2, 1]);
-        var rows = new[] { GapRow(4, 1, 0), GapRow(3, 2, 20.0), GapRow(0, 3, 45.4, lapsDown: 1) };
+        // As iRacing ran it: state 1 counting down to the grid (88 s to 0), -1 through the parade
+        // laps and for a few seconds of racing, positions handed out in that gap, then the race clock.
+        var finish = new TimedRaceFinish();
+        var session = Race();
+        finish.Update(Tick([0.6, 0.7, 0.5, 0.4, 0.3], [0, 0, 0, 0, 0], timeRemain: 30, state: 1, sessionTime: 60), session);
+        finish.Update(Tick([0.6, 0.7, 0.5, 0.4, 0.3], [0, 0, 0, 0, 0], timeRemain: 0.02, state: 1, sessionTime: 90), session);
+        finish.Update(Tick([0.9, 0.95, 0.85, 0.8, 0.75], [0, 0, 0, 0, 0], timeRemain: -1, state: 3, sessionTime: 200), session);
+        finish.Update(Tick([1.01, 1.02, 0.99, 0.98, 0.97], [3, 1, 2, 4, 5], timeRemain: -1, state: 4, sessionTime: 280), session);
 
-        var gaps = new StandingsGapAudit().Due(snapshot, session, rows)!.Value;
+        Assert.Null(finish.LeaderLapsWhenTheClockRanOut);
 
-        Assert.Equal("P1:4 0.0+0L|0.0+0L P2:3~ 20.0+0L|31.2+1L P3:0 45.4+1L|45.0+1L", gaps.Cars);
-        Assert.Equal("P3:0 45.4+1L|45.0+1L", gaps.Player);
-        Assert.Equal(1, gaps.Disagreeing);
+        // So the real zero, twelve hours later, is the one noted.
+        finish.Update(Tick([298.8, 303.0, 290, 280, 270], [19, 1, 30, 40, 45], timeRemain: 1, sessionTime: 43_480), session);
+        finish.Update(Tick([298.81, 303.1, 290, 280, 270], [19, 1, 30, 40, 45], timeRemain: 0, sessionTime: 43_481), session);
+
+        Assert.Equal(303, finish.LeaderLapsWhenTheClockRanOut);
+    }
+
+    [Theory]
+    [InlineData(1, 40)] // getting in: the clock is the countdown to the grid
+    [InlineData(3, -1)] // parade laps: no clock at all
+    [InlineData(4, -1)] // the first seconds of racing, before iRacing starts the clock
+    public void TimedRace_OnTheGrid_CountsTheWholeRace(int state, double timeRemain)
+    {
+        // It read "0/~1.8" before the green of a 12 h race.
+        var snapshot = Tick([0.6, 0.7, 0.5, 0.4, 0.3], state == 4 ? [3, 1, 2, 4, 5] : [0, 0, 0, 0, 0], timeRemain: timeRemain, state: state, sessionTime: 100);
+
+        var progress = SessionProgressBuilder.Build(snapshot, Race(), recentRacingLapSeconds: 0);
+
+        // 43,200 s at the class estimate of 136.5 s, plus the white-flag lap and change.
+        Assert.InRange(progress.EstimatedTotalLaps!.Value, 317, 319);
+        if (state < 4)
+        {
+            Assert.Equal("0:00:00 / 12:00:00", progress.TimeDisplay);
+        }
     }
 
     [Fact]
-    public void GapAudit_OnceEveryFewMinutes()
+    public void Standings_CarsNotSentWithoutALivePosition_KeepTheirPlaceFromTheScoringTable()
     {
-        var session = Race([new() { CarIdx = 0, Position = 1 }]);
-        var rows = new[] { GapRow(0, 1, 0) };
-        var audit = new StandingsGapAudit();
+        // While the teammate drove, CarIdxPosition read 0 for every car out of range: the table shrank
+        // to the cars sent and the player moved up. The two leaders, cars 3 and 4, are out of range.
+        var results = new List<SessionResultPosition>
+        {
+            new() { CarIdx = 3, Position = 1, LapsComplete = 9 },
+            new() { CarIdx = 4, Position = 2, LapsComplete = 9 },
+            new() { CarIdx = 1, Position = 3, LapsComplete = 9 },
+            new() { CarIdx = 0, Position = 4, LapsComplete = 9 },
+            new() { CarIdx = 2, Position = 5, LapsComplete = 9 },
+        };
+        var session = Race(results);
+        var snapshot = Tick([9.10, 9.50, 9.05, -1, -1], [4, 3, 5, 0, 0], inCar: false);
 
-        Assert.NotNull(audit.Due(Tick([9.1, 9, 9, 9, 9], [1, 2, 3, 4, 5], sessionTime: 1000), session, rows));
-        Assert.Null(audit.Due(Tick([9.1, 9, 9, 9, 9], [1, 2, 3, 4, 5], sessionTime: 1299), session, rows));
-        Assert.NotNull(audit.Due(Tick([9.1, 9, 9, 9, 9], [1, 2, 3, 4, 5], sessionTime: 1300), session, rows));
+        var standings = StandingsBuilder.BuildStandings(snapshot, session, new SessionBestLapTracker());
+        var relative = StandingsBuilder.BuildRelative(snapshot, session, standings: standings).OfType<RelativeRow>().ToList();
+
+        Assert.Equal([3, 4, 1, 0, 2], standings.Select(r => r.CarIdx));
+        Assert.Equal(4, relative.Single(r => r.CarIdx == 0).Position);
     }
 
     [Fact]
-    public void GapAudit_AnotherClass_DoesntCountAsDisagreeing()
+    public void Standings_Gaps_AreTheScoringTablesToTheClassLeader()
     {
-        // Ours is to its class leader, iRacing's to the overall one: they can't be compared.
-        var session = Race(
-        [
-            new() { CarIdx = 4, Position = 1, Time = 0 },
-            new() { CarIdx = 0, Position = 2, Time = 80.0 },
-        ]);
-        var rows = new[] { GapRow(4, 1, 0, classId: 1), GapRow(0, 2, 0, classId: 2) };
+        // Cars 1 and 2 are prototypes; car 3 leads our class out of range. Measured at the line the
+        // player read 53 s behind whichever GT3 was seen crossing first; iRacing had 141 s.
+        var results = new List<SessionResultPosition>
+        {
+            new() { CarIdx = 1, Position = 1, LapsComplete = 54, Time = 0, Lap = 0 },
+            new() { CarIdx = 2, Position = 2, LapsComplete = 54, Time = 30.0, Lap = 0 },
+            new() { CarIdx = 3, Position = 3, LapsComplete = 50, Time = 552.7, Lap = 4 },
+            new() { CarIdx = 0, Position = 4, LapsComplete = 50, Time = 693.8, Lap = 4 },
+            new() { CarIdx = 4, Position = 5, LapsComplete = 49, Time = 806.6, Lap = 5 },
+        };
+        var session = Race(results);
+        session.DriverInfo!.Drivers[1].CarClassID = 2;
+        session.DriverInfo.Drivers[2].CarClassID = 2;
+        var snapshot = Tick([50.5, 54.2, 54.1, -1, 49.9], [4, 1, 2, 3, 5]);
 
-        var gaps = new StandingsGapAudit().Due(Tick([9.1, 9, 9, 9, 9.5], [2, 0, 0, 0, 1]), session, rows)!.Value;
+        var rows = StandingsBuilder.BuildStandings(snapshot, session, new SessionBestLapTracker(), crossings: new LineCrossingTracker());
 
-        Assert.Equal(0, gaps.Disagreeing);
+        var player = rows.Single(r => r.CarIdx == 0);
+        Assert.Equal(141.1, player.GapToLeaderSeconds, precision: 1);
+        Assert.Equal(0, player.LapsDown);
+        Assert.Equal(30.0, rows.Single(r => r.CarIdx == 2).GapToLeaderSeconds, precision: 1);
+        Assert.Equal(1, rows.Single(r => r.CarIdx == 4).LapsDown);
+        Assert.Equal("+1L", rows.Single(r => r.CarIdx == 4).GapDisplay);
+    }
+
+    [Fact]
+    public void Standings_Gaps_OnTheOpeningLap_AreNotTheTablesZeroes()
+    {
+        // Before anyone completes a lap every Time in the table reads 0.
+        var results = Enumerable.Range(0, Cars).Select(car => new SessionResultPosition { CarIdx = car, Position = car + 1 }).ToList();
+        var snapshot = Tick([0.5, 0.6, 0.4, 0.3, 0.2], [2, 1, 3, 4, 5]);
+
+        var rows = StandingsBuilder.BuildStandings(snapshot, Race(results), new SessionBestLapTracker(), crossings: new LineCrossingTracker());
+
+        Assert.True(double.IsNaN(rows.Single(r => r.CarIdx == 0).GapToLeaderSeconds));
+    }
+
+    [Theory]
+    [InlineData(-980, true, "10")] // 980 L short with a 104 L tank: ten stops, not "1000 L"
+    [InlineData(-80, false, "100.0")] // one stop to go: the litres still say how much
+    [InlineData(5, false, "15.0")] // makes it as it is
+    public void Fuel_SeveralStopsToGo_CountsStopsInsteadOfLitres(double delta, bool stops, string shown)
+    {
+        var state = new FuelCalculatorState
+        {
+            LevelLiters = 20, LevelPct = 0.19, LastLapLiters = 4.4, AverageLiters = 4.4, MinLiters = 4.4, MaxLiters = 4.4,
+            LapsRemainingWithFuel = 4.5, LapsLeftInSession = 100, FuelToFinishLiters = 20 - delta, FuelDeltaLiters = delta,
+            TankCapacityLiters = 104,
+        };
+
+        Assert.Equal(stops, state.ShowsStopsToFinish);
+        Assert.Equal(shown, state.ToFinishValueDisplay);
     }
 
     /// <summary>The player crossing the line to start <paramref name="lap"/>.</summary>

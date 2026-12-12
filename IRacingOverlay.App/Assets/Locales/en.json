@@ -1191,6 +1191,7 @@
   "fuel.max": "MAX",
   "fuel.fuelLeft": "FUEL LEFT",
   "fuel.toFinish": "TO FINISH",
+  "fuel.stopsToFinish": "STOPS LEFT",
   "fuel.refuel": "REFUEL",
   "fuel.lapsLeft": "LAPS LEFT",
   "fuel.perLap": "PER LAP",

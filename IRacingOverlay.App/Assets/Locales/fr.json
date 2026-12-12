@@ -1191,6 +1191,7 @@
   "fuel.max": "MAX",
   "fuel.fuelLeft": "RESTANT",
   "fuel.toFinish": "POUR FINIR",
+  "fuel.stopsToFinish": "ARRÊTS",
   "fuel.refuel": "RAVITAILLER",
   "fuel.lapsLeft": "TOURS RESTANTS",
   "fuel.perLap": "PAR TOUR",

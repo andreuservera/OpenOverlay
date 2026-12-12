@@ -1191,6 +1191,7 @@
   "fuel.max": "MAX",
   "fuel.fuelLeft": "ÜBRIG",
   "fuel.toFinish": "BIS ZIEL",
+  "fuel.stopsToFinish": "STOPPS",
   "fuel.refuel": "TANKEN",
   "fuel.lapsLeft": "RUNDEN ÜBRIG",
   "fuel.perLap": "PRO RUNDE",

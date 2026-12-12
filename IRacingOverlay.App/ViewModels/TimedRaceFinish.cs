@@ -104,7 +104,11 @@ internal sealed class TimedRaceFinish
         var secondsLeft = SessionClock.TimeRemaining(telemetry);
         if (secondsLeft is > 0)
         {
-            _lastSecondsLeft = secondsLeft;
+            // Only the race's own clock: before the green it counts down to the grid instead, and
+            // that countdown's last reading (0.02 s) followed by the -1 iRacing shows for a few
+            // seconds after the green, with positions already out, read as the clock running out
+            // at the start (Spa, 2026-12-12). The real 0:00 was then never noted.
+            _lastSecondsLeft = IsRacing(telemetry) ? secondsLeft : null;
             return;
         }
 
@@ -171,7 +175,7 @@ internal sealed class TimedRaceFinish
             // The leader has had the flag: the lap under way is the last.
             secondsToTheFlag = 0;
         }
-        else if (SessionClock.TimeRemaining(telemetry) is { } secondsLeft and > 0)
+        else if (SecondsLeftOfTheRace(telemetry, session, own) is { } secondsLeft and > 0)
         {
             // Before the clock runs out: where in their lap the leader will be at zero, then the rest
             // of that lap (the white flag) and one more.
@@ -193,6 +197,21 @@ internal sealed class TimedRaceFinish
         }
 
         return Math.Max(run, run + secondsToTheFlag / lapSeconds);
+    }
+
+    /// <summary>The race clock; the whole race before the green, and in the few seconds after it
+    /// before iRacing starts the clock (the car not yet round once, the clock never seen running).
+    /// Null once it has run out.</summary>
+    private double? SecondsLeftOfTheRace(TelemetrySnapshot telemetry, IracingSessionInfo? session, OwnCarLap own)
+    {
+        if (SessionClock.RaceTimeRemaining(telemetry, session) is { } secondsLeft)
+        {
+            return secondsLeft;
+        }
+
+        return _lastSecondsLeft is null && _leaderLapsWhenTheClockRanOut is null && own.LapCompleted <= 0 && IsRacing(telemetry)
+            ? SessionProgressBuilder.TotalSeconds(telemetry, CurrentSession.Entry(telemetry, session))
+            : null;
     }
 
     /// <summary>

@@ -133,7 +133,7 @@ internal sealed class FuelCalculatorBuilder
             return Math.Max(0, finalLaps - (Math.Max(0, own.LapCompleted) + Math.Clamp(own.LapDistPct, 0, 1)));
         }
 
-        return SessionClock.TimeRemaining(telemetry) is { } secondsRemaining and > 0 && lapTime > 0
+        return SessionClock.RaceTimeRemaining(telemetry, session) is { } secondsRemaining and > 0 && lapTime > 0
             ? Math.Ceiling(secondsRemaining / lapTime)
             : null;
     }

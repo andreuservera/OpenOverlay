@@ -1191,6 +1191,7 @@
   "fuel.max": "MAX",
   "fuel.fuelLeft": "RIMASTO",
   "fuel.toFinish": "PER FINIRE",
+  "fuel.stopsToFinish": "SOSTE",
   "fuel.refuel": "RIFORNIRE",
   "fuel.lapsLeft": "GIRI RIMANENTI",
   "fuel.perLap": "AL GIRO",

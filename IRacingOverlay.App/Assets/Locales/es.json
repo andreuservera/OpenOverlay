@@ -1191,6 +1191,7 @@
   "fuel.max": "MÁX",
   "fuel.fuelLeft": "RESTANTE",
   "fuel.toFinish": "PARA ACABAR",
+  "fuel.stopsToFinish": "PARADAS",
   "fuel.refuel": "REPOSTAR",
   "fuel.lapsLeft": "VUELTAS RESTANTES",
   "fuel.perLap": "CONSUMO / VUELTA",
