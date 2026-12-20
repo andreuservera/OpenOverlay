@@ -133,4 +133,18 @@ public class IrsdkParserTests
 
         Assert.Equal("Encoding: UTF8\nUserName: Nicolás\nTeamName: VØRAX\nTeamName: Chigüire\n", yaml);
     }
+
+    [Fact]
+    public void ReadSessionInfoYaml_DeclaredUtf8WithASplitLetter_StillReadsAsUtf8()
+    {
+        // iRacing cuts Initials to two bytes, so "Šejnoha" leaves a lone 0xC5 lead byte and the blob
+        // stops being valid UTF-8. Read as 1252, every other name turned to mojibake (Watkins Glen,
+        // 2026-12-20); now only the split letter is lost.
+        var text = System.Text.Encoding.UTF8.GetBytes("WeekendInfo:\n Encoding: UTF8\nUserName: \"Karel Šejnoha\"\nInitials: \"K");
+        byte[] bytes = [.. text, 0xC5, .. System.Text.Encoding.UTF8.GetBytes("\"\nUserName: \"Terje Sæterhaug\"\n")];
+
+        var yaml = IrsdkParser.ReadSessionInfoYaml(bytes, 0, bytes.Length);
+
+        Assert.Equal("WeekendInfo:\n Encoding: UTF8\nUserName: \"Karel Šejnoha\"\nInitials: \"K\"\nUserName: \"Terje Sæterhaug\"\n", yaml);
+    }
 }

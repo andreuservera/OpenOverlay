@@ -13,12 +13,21 @@ public static class IrsdkParser
     // other garbles names: 1252 read as UTF-8 turns é into a replacement glyph, and UTF-8 read as
     // 1252 turns "Nicolás" into "NicolÃ¡s" (seen live at Spa, 2026-12-12). So the blob is read as
     // UTF-8 when it is valid UTF-8, and as 1252 otherwise: real 1252 text with any accent in it is
-    // almost never valid UTF-8. Registering the codepages provider is required on .NET Core/5+,
+    // almost never valid UTF-8. A blob that declares "Encoding: UTF8" is read as UTF-8 even when it
+    // isn't valid, though: iRacing cuts Initials to two bytes, splitting a multi-byte letter
+    // ("Karel Šejnoha" gives Initials "K\xC5", Watkins Glen, 2026-12-20), and that one stray byte
+    // sent the whole blob to 1252, garbling every accented name. The broken letter is dropped
+    // instead. Registering the codepages provider is required on .NET Core/5+,
     // where 1252 isn't available by default. Both steps must happen in the static constructor's
     // *body* — a field initializer runs before it, not after, so GetEncoding(1252) would fail if it
     // ran as a field initializer instead.
     private static readonly Encoding LegacySessionInfoEncoding;
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
+    private static readonly Encoding LenientUtf8 = new UTF8Encoding(false, throwOnInvalidBytes: false);
+
+    // How far into the blob to look for WeekendInfo's "Encoding: UTF8": it is the first key, a few
+    // bytes in.
+    private const int EncodingDeclarationWindow = 256;
 
     static IrsdkParser()
     {
@@ -163,8 +172,19 @@ public static class IrsdkParser
         }
         catch (DecoderFallbackException)
         {
+            if (DeclaresUtf8(slice))
+            {
+                return LenientUtf8.GetString(slice).Replace("\uFFFD", "");
+            }
+
             return LegacySessionInfoEncoding.GetString(slice);
         }
+    }
+
+    private static bool DeclaresUtf8(ReadOnlySpan<byte> yaml)
+    {
+        var head = yaml[..Math.Min(yaml.Length, EncodingDeclarationWindow)];
+        return head.IndexOf("Encoding: UTF8"u8) >= 0;
     }
 
     private static int ReadInt32(ReadOnlySpan<byte> buffer, int offset) =>
