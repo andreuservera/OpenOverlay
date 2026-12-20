@@ -392,7 +392,7 @@ public static class WidgetSettings
                     WeatherChip(Loc.T("ws.windSpeed"), options.ShowWindSpeed, v => options.ShowWindSpeed = v, context),
                     WeatherChip(Loc.T("ws.windArrow"), options.ShowWindArrow, v => options.ShowWindArrow = v, context),
                     WeatherChip(Loc.T("ws.forecastIcon"), options.ShowForecast, v => options.ShowForecast = v, context),
-                    WeatherChip(Loc.T("ws.rainChance"), options.ShowRainProbability, v => options.ShowRainProbability = v, context),
+                    WeatherChip(Loc.T("ws.rainIntensity"), options.ShowRainProbability, v => options.ShowRainProbability = v, context),
                     WeatherChip(Loc.T("ws.trackSurface"), options.ShowTrackWetness, v => options.ShowTrackWetness = v, context),
                 ]));
     }

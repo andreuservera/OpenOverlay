@@ -22,7 +22,8 @@ public sealed class WeekendInfoSection
     public string? TrackDisplayShortName { get; set; }
     public string? TrackLength { get; set; }
 
-    /// <summary>The event's chance of rain, e.g. "15 %". Absent on builds without dynamic rain.</summary>
+    /// <summary>The rain falling when the session info was last written, e.g. "0 %" — a snapshot of the
+    /// Precipitation telemetry, not a chance of rain. Absent on builds without dynamic rain.</summary>
     public string? TrackPrecipitation { get; set; }
 
     /// <summary>1 in a team race, 0 otherwise.</summary>

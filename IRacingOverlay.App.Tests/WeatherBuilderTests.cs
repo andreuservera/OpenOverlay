@@ -25,10 +25,8 @@ public class WeatherBuilderTests
         return builder;
     }
 
-    private static WeatherState Build(Action<SyntheticMemoryBuilder.TickBufferWriter> write, string? rainChance = null) =>
-        WeatherBuilder.Build(
-            TestSnapshotFactory.Build(WeatherVars(), write),
-            new IracingSessionInfo { WeekendInfo = new WeekendInfoSection { TrackPrecipitation = rainChance } });
+    private static WeatherState Build(Action<SyntheticMemoryBuilder.TickBufferWriter> write) =>
+        WeatherBuilder.Build(TestSnapshotFactory.Build(WeatherVars(), write));
 
     [Fact]
     public void Build_ReadsTemperaturesHumidityAndWind()
@@ -60,7 +58,7 @@ public class WeatherBuilderTests
             w.SetFloat("WindVel", 3.6f);
         });
 
-        var state = WeatherBuilder.Build(snapshot, null);
+        var state = WeatherBuilder.Build(snapshot);
 
         Assert.Equal(UnitSystem.Imperial, state.UnitSystem);
         Assert.Equal("92.8", state.TrackTempDisplay);
@@ -118,45 +116,48 @@ public class WeatherBuilderTests
     }
 
     [Fact]
-    public void Build_RainingOverridesSkyAndReadsAsCertain()
+    public void Build_RainingOverridesSkyAndShowsHowHardItRains()
     {
         var state = Build(w =>
         {
             w.SetInt("Skies", 0);
             w.SetFloat("SolarAltitude", -0.3f);
             w.SetFloat("Precipitation", 0.4f);
-        }, rainChance: "25 %");
+        });
 
         Assert.Equal(WeatherCondition.NightRain, state.Condition);
-        Assert.Equal(100, state.RainChancePct);
-        Assert.Equal(RainRisk.High, state.RainRisk);
+        Assert.Equal(40, state.RainIntensityPct!.Value, 3);
+        Assert.Equal("40%", state.RainIntensityDisplay);
+        Assert.Equal(RainRisk.Medium, state.RainRisk);
+    }
+
+    [Theory]
+    [InlineData(0.1f, "10%", RainRisk.Low)]
+    [InlineData(0.75f, "75%", RainRisk.High)]
+    [InlineData(1f, "100%", RainRisk.High)]
+    public void Build_RainIntensityFollowsPrecipitation(float precipitation, string expected, RainRisk risk)
+    {
+        var state = Build(w => w.SetFloat("Precipitation", precipitation));
+
+        Assert.Equal(expected, state.RainIntensityDisplay);
+        Assert.Equal(risk, state.RainRisk);
     }
 
     [Fact]
     public void Build_DeclaredWetWithNoRainFalling_IsNotRain()
     {
-        // As recorded at Spielberg: a soaked track drying out, declared wet, with no rain falling
-        // and the event's chance of rain at 0%.
+        // As recorded at Spielberg: a soaked track drying out, declared wet, with no rain falling.
         var state = Build(w =>
         {
             w.SetFloat("Precipitation", 0f);
             w.SetFloat("SolarAltitude", 0.5f);
             w.SetBool("WeatherDeclaredWet", true);
             w.SetInt("TrackWetness", 5);
-        }, rainChance: "0 %");
+        });
 
         Assert.NotEqual(WeatherCondition.Rain, state.Condition);
-        Assert.Equal(0, state.RainChancePct);
+        Assert.Equal(0, state.RainIntensityPct);
         Assert.Equal(5, state.TrackWetness);
-    }
-
-    [Fact]
-    public void Build_RainChanceComesFromTheSession()
-    {
-        var state = Build(w => w.SetFloat("SolarAltitude", 0.5f), rainChance: "15 %");
-
-        Assert.Equal("15%", state.RainChanceDisplay);
-        Assert.Equal(RainRisk.Low, state.RainRisk);
     }
 
     [Theory]
@@ -183,13 +184,13 @@ public class WeatherBuilderTests
     [Fact]
     public void Build_MissingVariables_FallBackToDashes()
     {
-        var state = WeatherBuilder.Build(TestSnapshotFactory.Build(new SyntheticMemoryBuilder(), _ => { }), null);
+        var state = WeatherBuilder.Build(TestSnapshotFactory.Build(new SyntheticMemoryBuilder(), _ => { }));
 
         Assert.Equal("—", state.AirTempDisplay);
         Assert.Equal("—", state.WindSpeedDisplay);
         Assert.Null(state.WindFromRelativeDeg);
         Assert.Equal(WeatherCondition.Unknown, state.Condition);
-        Assert.Equal("—", state.RainChanceDisplay);
+        Assert.Equal("—", state.RainIntensityDisplay);
     }
 
     [Fact]

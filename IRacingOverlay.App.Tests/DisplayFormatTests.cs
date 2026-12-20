@@ -44,7 +44,7 @@ public class DisplayFormatTests
     }
 
     [Fact]
-    public void RainChance_RunsFromSunYellowToRainBlue()
+    public void RainIntensity_RunsFromSunYellowToRainBlue()
     {
         Assert.Equal(Color.FromRgb(0xFF, 0xD2, 0x4D), WeatherPanel.RainColor(0));
         Assert.Equal(Color.FromRgb(0x3D, 0x8B, 0xFF), WeatherPanel.RainColor(1));

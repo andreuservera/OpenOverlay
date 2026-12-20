@@ -444,7 +444,7 @@ public static class PreviewData
             WindFromRelativeDeg = 200,
             HeadingDeg = 60,
             Condition = WeatherCondition.Rain,
-            RainChancePct = 90,
+            RainIntensityPct = 90,
             TrackWetness = 5,
         }
         : new()
@@ -457,7 +457,7 @@ public static class PreviewData
             WindFromRelativeDeg = 315,
             HeadingDeg = 60,
             Condition = WeatherCondition.PartlyCloudy,
-            RainChancePct = 40,
+            RainIntensityPct = 40,
             TrackWetness = 2,
         };
 

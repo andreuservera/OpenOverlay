@@ -34,7 +34,9 @@ public sealed class WeatherState
     public double? HeadingDeg { get; init; }
 
     public WeatherCondition Condition { get; init; }
-    public double? RainChancePct { get; init; }
+    /// <summary>How hard it is raining right now, 0 dry to 100 a downpour (iRacing's Precipitation).
+    /// Not a chance of rain: the SDK gives no forecast.</summary>
+    public double? RainIntensityPct { get; init; }
 
     /// <summary>iRacing's track wetness, 1 dry to 7 extremely wet; null when not reported.</summary>
     public int? TrackWetness { get; init; }
@@ -57,10 +59,10 @@ public sealed class WeatherState
 
     public string HumidityDisplay => HumidityPct is { } pct ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}%" : "—";
 
-    public string RainChanceDisplay => RainChancePct is { } pct ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}%" : "—";
+    public string RainIntensityDisplay => RainIntensityPct is { } pct ? $"{pct.ToString("0", CultureInfo.InvariantCulture)}%" : "—";
 
     /// <summary>Low / medium / high, for the green / yellow / red rain colour. Null when unknown.</summary>
-    public RainRisk? RainRisk => RainChancePct switch
+    public RainRisk? RainRisk => RainIntensityPct switch
     {
         null => null,
         < 30 => ViewModels.RainRisk.Low,
@@ -74,7 +76,7 @@ public sealed class WeatherState
         _ => "—",
     };
 
-    /// <summary>Same three-colour scale as the rain chance: dry, damp, properly wet.</summary>
+    /// <summary>Same three-colour scale as the rain intensity: dry, damp, properly wet.</summary>
     public RainRisk? TrackWetnessRisk => TrackWetness switch
     {
         1 or 2 => ViewModels.RainRisk.Low,

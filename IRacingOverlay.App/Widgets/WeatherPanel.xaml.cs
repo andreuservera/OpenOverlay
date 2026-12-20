@@ -53,9 +53,9 @@ public partial class WeatherPanel : UserControl
 
         ForecastIcon.Condition = state.Condition;
         ForecastIcon.ToolTip = state.ConditionDescription;
-        RainChanceText.Text = state.RainChanceDisplay;
-        var rain = state.RainChancePct is { } pct ? (int)Math.Round(Math.Clamp(pct, 0, 100)) : (int?)null;
-        RainChanceText.Foreground = rain is { } level ? RainText[level] : StatePalette.TextMuted;
+        RainIntensityText.Text = state.RainIntensityDisplay;
+        var rain = state.RainIntensityPct is { } pct ? (int)Math.Round(Math.Clamp(pct, 0, 100)) : (int?)null;
+        RainIntensityText.Foreground = rain is { } level ? RainText[level] : StatePalette.TextMuted;
         WetnessText.Text = state.TrackWetnessDisplay;
 
         WindDial.ToolTip = state.WindDirectionDescription;
@@ -71,15 +71,15 @@ public partial class WeatherPanel : UserControl
         WindDial.Point(state.WindFromRelativeDeg, state.HeadingDeg, animate && hz > WeatherOptions.MinCompassRefreshHz, hz);
     }
 
-    // Rain chance runs from sunshine to rain: yellow when dry, a pale sky in the uncertain middle,
-    // blue when it's coming. Every stop clears 4.5:1 against the panel, so the number stays legible.
+    // Rain intensity runs from sunshine to rain: yellow when dry, a pale sky for a drizzle,
+    // blue in a downpour. Every stop clears 4.5:1 against the panel, so the number stays legible.
     private static readonly Color RainNone = Color.FromRgb(0xFF, 0xD2, 0x4D);
     private static readonly Color RainMaybe = Color.FromRgb(0xA8, 0xC8, 0xD8);
     private static readonly Color RainCertain = Color.FromRgb(0x3D, 0x8B, 0xFF);
 
     private static readonly Brush[] RainText = Enumerable.Range(0, 101).Select(p => Freeze(new SolidColorBrush(RainColor(p / 100.0)))).ToArray();
 
-    /// <summary>The rain-chance colour for a 0–1 probability.</summary>
+    /// <summary>The rain colour for a 0–1 intensity.</summary>
     internal static Color RainColor(double fraction)
     {
         var t = Math.Clamp(fraction, 0, 1);

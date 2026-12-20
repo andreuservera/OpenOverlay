@@ -233,7 +233,7 @@ public partial class MainWindow
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateTrackInfo(state));
 
         // Every tick: the wind arrow follows the car's heading, which changes through every corner.
-        Feed(WidgetCatalog.Weather, Weather, () => WeatherBuilder.Build(telemetry, session),
+        Feed(WidgetCatalog.Weather, Weather, () => WeatherBuilder.Build(telemetry),
             (widget, state) => widget.UpdateState(state), null);
 
         Feed(WidgetCatalog.TrackMap, TrackMap, () => TrackMapBuilder.Build(telemetry, session),

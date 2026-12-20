@@ -92,7 +92,7 @@ flags, fuel calculator, incidents, delta, cockpit and pedals all on one screen:
   and lets you choose, group and reorder its cells, horizontally or vertically.
 - **Flags** — every iRacing flag (track status, flags aimed at you, race progress and advisories),
   each one individually switchable, with a simulator to preview any flag without iRacing.
-- **Weather** — track and air temperature, humidity, chance of rain, track wetness, wind speed and a
+- **Weather** — track and air temperature, humidity, rain intensity, track wetness, wind speed and a
   wind compass relative to your car (refreshing at 10–60 Hz); every element can be hidden.
 - **Track & session** — track name, session, temperatures, wind, humidity, track usage, time left
   and lap; choose and reorder the fields.
