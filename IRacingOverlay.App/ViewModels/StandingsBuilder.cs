@@ -635,7 +635,7 @@ internal static class StandingsBuilder
                 : null;
 
         var fastestLapByClass = FastestLapByClass(ordered, laps.Best);
-        var iRatingDeltaByCarIdx = EstimateIRatingDeltas(ordered);
+        var iRatingDeltaByCarIdx = EstimateIRatingDeltas(ordered, racing);
         if (iRatingHold is not null)
         {
             iRatingDeltaByCarIdx = iRatingHold.Apply(
@@ -1020,11 +1020,20 @@ internal static class StandingsBuilder
     /// right now" position, same as the rest of Standings. In multiclass each class is rated as its
     /// own race, as iRacing does: a car only duels the cars of its class, and the field size is its
     /// class's.
+    ///
+    /// Every entrant counts, not only the cars in the table: one that left without completing a lap
+    /// is out of the table but iRacing still rates it, last. Leaving two such cars out at Watkins Glen
+    /// (2026-12-21, 22 GT3s) read -44 for P18 against iRacing's -29, and 10 to 16 points off through
+    /// the second half of the class; counted last, every car that raced came within a point.
     /// </summary>
-    private static Dictionary<int, double> EstimateIRatingDeltas(List<DriverEntry> ordered)
+    /// <param name="ordered">The classified cars, in race order.</param>
+    /// <param name="entrants">Everyone entered; those not in <paramref name="ordered"/> rank last.</param>
+    private static Dictionary<int, double> EstimateIRatingDeltas(List<DriverEntry> ordered, IEnumerable<DriverEntry> entrants)
     {
+        var classified = ordered.Select(d => d.CarIdx).ToHashSet();
+        var field = ordered.Concat(entrants.Where(d => classified.Add(d.CarIdx)));
         var result = new Dictionary<int, double>();
-        foreach (var classField in ordered.GroupBy(d => d.CarClassID))
+        foreach (var classField in field.GroupBy(d => d.CarClassID))
         {
             EstimateClassIRatingDeltas(classField.ToList(), result);
         }

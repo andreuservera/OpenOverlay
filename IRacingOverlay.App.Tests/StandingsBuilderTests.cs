@@ -542,6 +542,42 @@ public class StandingsBuilderTests
     }
 
     [Fact]
+    public void BuildStandings_EntrantsWhoLeftWithoutALap_StillCountLastInTheIRatingEstimate()
+    {
+        // Watkins Glen (2026-12-21), the 22 GT3s: iRating before and iRacing's official change, in
+        // finishing order. The last two disconnected without completing a lap, so they are out of the
+        // table; left out of the estimate too, P18 (the player) read -44 for -29.
+        (int IRating, int Official)[] field =
+        [
+            (9857, 18), (8092, 26), (5982, 49), (7700, 13), (4350, 63), (6348, 15), (6550, 2), (4832, 25),
+            (4464, 24), (3267, 42), (4749, 1), (3207, 25), (3224, 16), (2986, 12), (4998, -41), (2926, -4),
+            (2790, -10), (3209, -29), (3585, -46), (2862, -39), (3743, -73), (4593, -89),
+        ];
+        const int classified = 20;
+        var snapshot = TestSnapshotFactory.Build(StandingsVars(carCount: field.Length), w =>
+        {
+            w.SetIntArray("CarIdxLap", [.. Enumerable.Range(0, field.Length).Select(i => i < classified ? 40 - i : -1)]);
+            w.SetFloatArray("CarIdxLapDistPct", [.. Enumerable.Range(0, field.Length).Select(i => i < classified ? 0.5f : -1f)]);
+        });
+        var session = new IracingSessionInfo
+        {
+            DriverInfo = new DriverInfoSection
+            {
+                DriverCarIdx = 17,
+                Drivers = [.. field.Select((d, i) => new DriverEntry
+                {
+                    CarIdx = i, UserName = $"Driver {i}", CarNumber = $"{i}", CarClassID = 1, IRating = d.IRating,
+                })],
+            },
+        };
+
+        var rows = StandingsBuilder.BuildStandings(snapshot, session);
+
+        Assert.Equal(Enumerable.Range(0, classified), rows.Select(r => r.CarIdx));
+        Assert.All(rows, row => Assert.InRange(row.IRatingDelta - field[row.CarIdx].Official, -1, 1));
+    }
+
+    [Fact]
     public void BuildStandings_GhostPlayer_ListedUnranked_AndOutOfTheIRatingDuels()
     {
         // Joined as a spectator and driving as a ghost, running ahead of the whole field: the real
