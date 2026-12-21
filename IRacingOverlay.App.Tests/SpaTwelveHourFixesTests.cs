@@ -256,18 +256,19 @@ public class SpaTwelveHourFixesTests
     // ---- How a timed race ends ----
 
     [Fact]
-    public void TimedRace_TheLeadersWhiteFlagLapCounts()
+    public void TimedRace_TheLeadersFirstCrossingAfterZero_IsTheChequeredFlag()
     {
-        // Spa: 30 s left, us 298.6 laps in at 143 s a lap, the leader at 302.9. The clock runs out
-        // with us on lap 299 and the leader on lap 304; the leader's white flag comes as they finish
-        // it, their chequered flag on 305, and we finish the lap we are on then: 301.
+        // 30 s left, us 298.6 laps in at 143 s a lap, the leader at 302.9. The clock runs out with us
+        // on lap 299 and the leader on lap 304; the leader's chequered flag comes as they finish it,
+        // and we finish the lap we are on then: 300. As seen at Watkins Glen (2026-12-21), where a
+        // white-flag lap after zero read "~23.1" for a car that finished on 23.
         var snapshot = Tick([298.6, 302.9, 290.0, 280.0, 270.0], [19, 1, 30, 40, 45], timeRemain: 30);
 
         var progress = SessionProgressBuilder.Build(snapshot, Race(), recentRacingLapSeconds: 143);
 
-        // 298.6 + 0.21 to the clock + 1.89 of the leader's laps to their flag = 300.70.
-        Assert.Equal(300.70, progress.EstimatedTotalLaps!.Value, precision: 2);
-        Assert.Equal("299/~300.7", progress.LapDisplay);
+        // 298.6 + 0.21 to the clock + 0.89 of the leader's lap to their flag = 299.70.
+        Assert.Equal(299.70, progress.EstimatedTotalLaps!.Value, precision: 2);
+        Assert.Equal("299/~299.7", progress.LapDisplay);
     }
 
     [Fact]
@@ -278,7 +279,7 @@ public class SpaTwelveHourFixesTests
 
         var finalLaps = new TimedRaceFinish().PlayerFinalLaps(snapshot, Race(results), lapSeconds: 143);
 
-        Assert.Equal(301, finalLaps); // 298.6 + 0.2 to the clock + 1.5 to the leader's flag
+        Assert.Equal(300, finalLaps); // 298.6 + 0.2 to the clock + 0.5 to the leader's flag
     }
 
     [Fact]
@@ -300,11 +301,11 @@ public class SpaTwelveHourFixesTests
         Assert.Equal(2.0, finish.ScoredLapDelaySeconds!.Value, precision: 3);
 
         // 57.2 s later (0.4 of the leader's 143 s lap) with 30 s left: the leader is 0.61 into their
-        // lap at zero, 1.39 laps from their flag: we are at 10.8 + 1.60. Halfway would give 12.51.
+        // lap at zero, 0.39 laps from their flag: we are at 10.8 + 0.60. Halfway would give 11.51.
         var later = Tick([10.8, 11.4, -1, 11.4, 11.4], official, timeRemain: 30, sessionTime: 158.2);
         var atTheFlag = finish.PlayerDistanceAtTheFlag(later, after, lapSeconds: 143);
 
-        Assert.Equal(12.40, atTheFlag!.Value, precision: 2);
+        Assert.Equal(11.40, atTheFlag!.Value, precision: 2);
     }
 
     [Fact]
@@ -317,22 +318,24 @@ public class SpaTwelveHourFixesTests
 
         Assert.Equal(303, finish.LeaderLapsWhenTheClockRanOut);
 
-        // Later: the leader halfway round lap 305 (their last), us 0.9 into lap 300.
-        var later = Tick([299.9, 304.5, 291, 281, 271], [19, 1, 30, 40, 45], timeRemain: 0);
+        // Later: the leader halfway round lap 304 (their last), us 0.4 into lap 300: half a lap
+        // later we are 0.9 in, and finish it.
+        var later = Tick([299.4, 303.5, 291, 281, 271], [19, 1, 30, 40, 45], timeRemain: 0);
 
-        Assert.Equal(301, finish.PlayerFinalLaps(later, session, lapSeconds: 143));
+        Assert.Equal(299.9, finish.PlayerDistanceAtTheFlag(later, session, lapSeconds: 143)!.Value, precision: 3);
+        Assert.Equal(300, finish.PlayerFinalLaps(later, session, lapSeconds: 143));
     }
 
     [Fact]
-    public void TimedRace_TheLeadersOwnFinish_IsTheirWhiteFlagLapPlusOne()
+    public void TimedRace_TheLeadersOwnFinish_IsTheLapTheClockRunsOutOn()
     {
-        // Leading, 0.3 into lap 100 with 60 s (half a lap) left: lap 100 ends after the clock, the
-        // white flag; lap 101 is the last.
+        // Leading, 0.3 into lap 100 with 60 s (half a lap) left: lap 100 ends after the clock, at
+        // the chequered flag.
         var snapshot = Tick([99.3, 98.0, 97.0, 96.0, 95.0], [1, 2, 3, 4, 5], timeRemain: 60);
 
         var finalLaps = new TimedRaceFinish().PlayerFinalLaps(snapshot, Race(), lapSeconds: 120);
 
-        Assert.Equal(101, finalLaps);
+        Assert.Equal(100, finalLaps);
     }
 
     [Fact]
@@ -381,7 +384,7 @@ public class SpaTwelveHourFixesTests
 
     [Theory]
     [InlineData(202.0, 12)] // shown 2 s (the table's delay) after a crossing 1 s before zero
-    [InlineData(204.0, 11)] // a crossing 1 s after zero: the white flag, not the lap at zero
+    [InlineData(204.0, 11)] // a crossing 1 s after zero: the chequered flag, not the lap at zero
     public void TimedRace_ALeaderNotSent_CrossingJustBeforeZero_IsCountedAtZero(double shownAt, int expected)
     {
         // As in the test above, a 2 s delay measured on cars 1, 3 and 4; car 2 leads, never sent.
@@ -419,9 +422,10 @@ public class SpaTwelveHourFixesTests
         builder.Build(FuelTick(fuel: 20, timeRemain: 260, lap: 298), session, options);
         var state = builder.Build(FuelTick(fuel: 16, timeRemain: 117, lap: 299), session, options);
 
-        // 298.0 laps in, 117 s left at 143 s a lap, leader halfway: 3 laps to the flag, 4 L a lap.
-        Assert.Equal(3.0, state.LapsLeftInSession!.Value, precision: 3);
-        Assert.Equal(12.0, state.FuelToFinishLiters, precision: 3);
+        // 298.0 laps in, 117 s left at 143 s a lap, leader halfway: 117 + 71.5 s is 1.32 laps to
+        // the flag, so lap 300 is the last: 2 laps, 4 L a lap.
+        Assert.Equal(2.0, state.LapsLeftInSession!.Value, precision: 3);
+        Assert.Equal(8.0, state.FuelToFinishLiters, precision: 3);
     }
 
     [Fact]
@@ -472,8 +476,9 @@ public class SpaTwelveHourFixesTests
 
         var progress = SessionProgressBuilder.Build(snapshot, Race(), recentRacingLapSeconds: 0);
 
-        // 43,200 s at the class estimate of 136.5 s, plus the white-flag lap and change.
-        Assert.InRange(progress.EstimatedTotalLaps!.Value, 317, 319);
+        // 0.6 in, then 43,200 s at the class estimate of 136.5 s (316.5 laps), plus the rest of the
+        // leader's lap: under a lap more, where a white-flag lap after zero made it 318 and change.
+        Assert.InRange(progress.EstimatedTotalLaps!.Value, 317.1, 318.1);
         if (state < 4)
         {
             Assert.Equal("0:00:00 / 12:00:00", progress.TimeDisplay);

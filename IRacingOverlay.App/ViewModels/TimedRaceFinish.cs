@@ -8,14 +8,15 @@ internal readonly record struct ScoredLapDelay(int Samples, double Median, doubl
 
 /// <summary>
 /// Where the player's car will be when a timed race ends. iRacing doesn't end it when the clock runs
-/// out: the leader takes the white flag the next time they cross the line, and the chequered flag a
-/// lap later; everyone else finishes the lap they are on when that happens.
+/// out: the leader takes the chequered flag the next time they cross the line (the white flag the
+/// crossing before), and everyone else finishes the lap they are on when that happens.
 ///
-/// Worked out from Spa's 12 h (2026-11-28): the clock ran out with a team's car on lap 299, and the
-/// leader finished on 305 laps, that car on 301. Ending at the leader's first crossing after the
-/// clock would have left it on 300 at most; the extra white-flag lap is the only rule that gives 301.
-/// The figure shown before this, the distance the car would have run when the clock hits zero,
-/// read one or two laps short.
+/// Seen in telemetry at Watkins Glen (2026-12-21, 45 min multiclass): the clock reached 0:00 at
+/// 3024.8 s and the session went to chequered (SessionState 5) at 3027.3 s, the overall leader's
+/// first crossing after zero; the player had already had the white flag before zero and finished
+/// the lap they were on. An earlier rule, deduced from memory of Spa's 12 h, added a white-flag lap
+/// after zero and read one lap long: "~23.1" for a car that finished on 23, with fuel asked for a
+/// lap it never ran.
 ///
 /// Only the leader's place within their lap matters, not how many laps they are up: it decides how
 /// long after the clock they reach the line. A leader too far away for iRacing to send their
@@ -178,22 +179,24 @@ internal sealed class TimedRaceFinish
         else if (SecondsLeftOfTheRace(telemetry, session, own) is { } secondsLeft and > 0)
         {
             // Before the clock runs out: where in their lap the leader will be at zero, then the rest
-            // of that lap (the white flag) and one more.
+            // of that lap, which ends at the chequered flag.
             var leaderFraction = leader?.Run is { } leaderRun
                 ? Fraction(leaderRun + secondsLeft / leaderLapSeconds)
                 : UnknownLeaderLapFraction;
-            secondsToTheFlag = secondsLeft + (2 - leaderFraction) * leaderLapSeconds;
+            secondsToTheFlag = secondsLeft + (1 - leaderFraction) * leaderLapSeconds;
         }
         else if (_leaderLapsWhenTheClockRanOut is { } lapsAtZero)
         {
-            // The clock is out: the leader's chequered flag is two laps after the lap they were on.
+            // The clock is out: the leader's chequered flag ends the lap they were on at zero.
             var leaderRun = leader?.Run ?? (leader is { } known ? known.LapsCompleted + UnknownLeaderLapFraction : (double?)null);
-            secondsToTheFlag = leaderRun is { } runNow ? Math.Max(0, lapsAtZero + 2 - runNow) * leaderLapSeconds : lapSeconds;
+            secondsToTheFlag = leaderRun is { } runNow ? Math.Max(0, lapsAtZero + 1 - runNow) * leaderLapSeconds
+                : UnknownLeaderLapFraction * leaderLapSeconds;
         }
         else
         {
-            // Out with no record of the moment: about a lap to go, as good a guess as any.
-            secondsToTheFlag = lapSeconds;
+            // Out with no record of the moment: the leader halfway round their last lap, as good a
+            // guess as any.
+            secondsToTheFlag = UnknownLeaderLapFraction * leaderLapSeconds;
         }
 
         return Math.Max(run, run + secondsToTheFlag / lapSeconds);
