@@ -157,8 +157,8 @@
         <Border Height="{StaticResource Size.RowPitch}" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Surface.RowDivider}">
             <Grid>
                 <Border x:Name="Band" Background="{StaticResource Row.Base}"/>
-                <!-- Multiclass, only with neither position nor car number shown: the class colour as a
-                     3px bar on the row's edge, in place of the plate's line. -->
+                <!-- Multiclass, only with the position hidden, and its plate with it: the class colour
+                     as a 3px bar on the row's edge, in place of the plate's line. -->
                 <Border x:Name="EdgeBar" Width="3" HorizontalAlignment="Left"/>
                 <Grid x:Name="Cells" Margin="{StaticResource CellInset}">
                     <Grid.ColumnDefinitions>
@@ -196,8 +196,8 @@
                     </Grid>
 
                     <!-- Behind the position and the car number, with the class line: see NumberPlate. -->
-                    <w:NumberPlate x:Name="Plate" Grid.Column="{Binding Options.Columns.PlateSlot, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                   Grid.ColumnSpan="{Binding Options.Columns.PlateSpan, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    <w:NumberPlate x:Name="Plate" Grid.Column="{Binding Options.Columns.Position, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Grid.ColumnSpan="2" Visibility="{Binding Options.ShowPosition, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ColumnVisibilityConverter}}"
                                    Columns="{Binding Options.Columns, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    IsPlayer="{Binding IsPlayer, Mode=OneTime}"
                                    ClassBrush="{Binding ClassMarkColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}"/>
@@ -215,12 +215,11 @@
                         <TextBlock Text="{Binding PlacesGainedDisplay, Mode=OneTime}" Style="{StaticResource ChipText}"/>
                     </StackPanel>
 
-                    <!-- The car number: on the plate, or "#17" in a column of its own, so it can't be taken
-                         for a position. -->
+                    <!-- The car number: always right after the position, centred in its half of the plate. -->
                     <TextBlock x:Name="CarNumberText" Grid.Column="{Binding Options.Columns.CarNumber, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                               Text="{Binding CarNumberDisplay, Mode=OneTime, StringFormat=#{0}}" Style="{StaticResource ChipText}"
-                               Foreground="{StaticResource Text.Secondary}"
-                               Visibility="{Binding Options.ShowCarNumber, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ColumnVisibilityConverter}}"/>
+                               Text="{Binding CarNumberDisplay, Mode=OneTime}" Style="{StaticResource ChipText}"
+                               FontSize="16" FontWeight="SemiBold" Margin="2,0,6,0"
+                               Visibility="{Binding Options.ShowsCarNumber, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ColumnVisibilityConverter}}"/>
 
                     <!-- The make: its logo in the secondary ink, or a monogram where the logo can't be
                          read. Cars of no make the app knows (spec and dirt cars) get iRacing's emblem. -->
@@ -357,21 +356,6 @@
             </Grid>
         </Border>
         <DataTemplate.Triggers>
-            <!-- The car number on the plate: centred in its half, in the position's size. Next to the
-                 position it needs no #. -->
-            <DataTrigger Binding="{Binding Options.Columns.Plate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Static vm:NumberPlateKind.PositionAndNumber}">
-                <Setter TargetName="CarNumberText" Property="Text" Value="{Binding CarNumberDisplay, Mode=OneTime}"/>
-                <Setter TargetName="CarNumberText" Property="Margin" Value="2,0,6,0"/>
-                <Setter TargetName="CarNumberText" Property="FontSize" Value="16"/>
-                <Setter TargetName="CarNumberText" Property="FontWeight" Value="SemiBold"/>
-                <Setter TargetName="CarNumberText" Property="Foreground" Value="{StaticResource Text.Primary}"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Options.Columns.Plate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Static vm:NumberPlateKind.Number}">
-                <Setter TargetName="CarNumberText" Property="Margin" Value="2,0,3,0"/>
-                <Setter TargetName="CarNumberText" Property="FontSize" Value="16"/>
-                <Setter TargetName="CarNumberText" Property="FontWeight" Value="SemiBold"/>
-                <Setter TargetName="CarNumberText" Property="Foreground" Value="{StaticResource Text.Primary}"/>
-            </DataTrigger>
             <!-- The licence without its points: the letter alone, larger. -->
             <DataTrigger Binding="{Binding Options.ShowLicensePoints, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
                 <Setter TargetName="LicenseText" Property="Text" Value="{Binding LicClassDisplay, Mode=OneTime}"/>
@@ -379,7 +363,7 @@
                 <Setter TargetName="LicenseText" Property="LineHeight" Value="{StaticResource Line.Body}"/>
                 <Setter TargetName="LicenseText" Property="FontWeight" Value="Bold"/>
             </DataTrigger>
-            <DataTrigger Binding="{Binding Options.Columns.Plate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Static vm:NumberPlateKind.None}">
+            <DataTrigger Binding="{Binding Options.ShowPosition, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
                 <Setter TargetName="EdgeBar" Property="Background" Value="{Binding ClassMarkColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}"/>
             </DataTrigger>
             <!-- In the pits: not racing anyone this instant, so the row steps back — everything but the
@@ -439,25 +423,10 @@
                 <Setter TargetName="Cells" Property="Opacity" Value="1"/>
                 <Setter TargetName="EdgeBar" Property="Opacity" Value="1"/>
                 <Setter TargetName="PositionText" Property="Foreground" Value="{StaticResource Text.OnAccent}"/>
+                <Setter TargetName="CarNumberText" Property="Foreground" Value="{StaticResource Text.OnAccent}"/>
+                <Setter TargetName="CarNumberText" Property="FontWeight" Value="Bold"/>
                 <Setter TargetName="NameText" Property="Foreground" Value="{StaticResource Row.PlayerInk}"/>
             </DataTrigger>
-            <!-- Your car number on the plate: dark ink on its white half. -->
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsPlayer, Mode=OneTime}" Value="True"/>
-                    <Condition Binding="{Binding Options.Columns.Plate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Static vm:NumberPlateKind.PositionAndNumber}"/>
-                </MultiDataTrigger.Conditions>
-                <Setter TargetName="CarNumberText" Property="Foreground" Value="{StaticResource Text.OnAccent}"/>
-                <Setter TargetName="CarNumberText" Property="FontWeight" Value="Bold"/>
-            </MultiDataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsPlayer, Mode=OneTime}" Value="True"/>
-                    <Condition Binding="{Binding Options.Columns.Plate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Static vm:NumberPlateKind.Number}"/>
-                </MultiDataTrigger.Conditions>
-                <Setter TargetName="CarNumberText" Property="Foreground" Value="{StaticResource Text.OnAccent}"/>
-                <Setter TargetName="CarNumberText" Property="FontWeight" Value="Bold"/>
-            </MultiDataTrigger>
             <DataTrigger Binding="{Binding IRatingTrend, Mode=OneTime}" Value="-1">
                 <Setter TargetName="TrendArrow" Property="Data" Value="{StaticResource Geometry.ArrowDown}"/>
             </DataTrigger>

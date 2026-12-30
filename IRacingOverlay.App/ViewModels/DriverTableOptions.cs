@@ -133,6 +133,10 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
         set => SetField(ref _showCarNumber, value);
     }
 
+    /// <summary>The car number actually on screen: it shares the position's plate, so it goes with
+    /// it. <see cref="ShowCarNumber"/> stays the user's choice.</summary>
+    public bool ShowsCarNumber => ShowPosition && ShowCarNumber;
+
     public bool ShowDriver
     {
         get => _showDriver;
@@ -430,7 +434,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     }
 
     /// <summary>The order the columns appear in, left to right. iRating stands for its delta too:
-    /// the two share a badge and always move together. Assigning normalises the order (see
+    /// the two share a badge and always move together, as the position and the car number do. Assigning normalises the order (see
     /// <see cref="DriverTableColumnLayout.Normalize"/>).</summary>
     public IReadOnlyList<DriverTableColumn> ColumnOrder
     {
@@ -453,7 +457,14 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     /// <summary>Each column's slot and width for the current order and visibility; what the header
     /// and the rows bind their grid to.</summary>
     public DriverTableColumnLayout Columns => _columns ??= new DriverTableColumnLayout(
-        _columnOrder, column => column == DriverTableColumn.IRatingDelta ? ShowsIRatingDelta : IsVisible(column), ShowLicensePoints);
+        _columnOrder,
+        column => column switch
+        {
+            DriverTableColumn.CarNumber => ShowsCarNumber,
+            DriverTableColumn.IRatingDelta => ShowsIRatingDelta,
+            _ => IsVisible(column),
+        },
+        ShowLicensePoints);
 
     public bool IsVisible(DriverTableColumn column) => column switch
     {
@@ -509,6 +520,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
         // shown or hidden can empty or fill the band above or below the table.
         _columns = null;
         OnPropertyChanged(nameof(Columns));
+        OnPropertyChanged(nameof(ShowsCarNumber));
         OnPropertyChanged(nameof(ShowsIRatingDelta));
         OnPropertyChanged(nameof(ShowTopInfo));
         OnPropertyChanged(nameof(ShowFooter));

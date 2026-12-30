@@ -71,48 +71,40 @@ public class DriverTableColumnOrderTests
     }
 
     [Fact]
-    public void Normalize_MovesPlacesGainedOutFromBetweenThePositionAndTheCarNumber()
+    public void TheCarNumber_AlwaysFollowsThePosition_WhateverTheSavedOrder()
     {
-        // The default order before the two shared a plate, as every saved order has it.
-        var order = DriverTableColumnLayout.Normalize(
-            [DriverTableColumn.Position, DriverTableColumn.PlacesGained, DriverTableColumn.CarNumber]);
+        var options = new DriverTableOptions(DriverTable.Standings)
+        {
+            ColumnOrder = [DriverTableColumn.CarNumber, DriverTableColumn.Driver, DriverTableColumn.Position, DriverTableColumn.PlacesGained],
+        };
 
-        Assert.Equal([DriverTableColumn.Position, DriverTableColumn.CarNumber, DriverTableColumn.PlacesGained], order.Take(3));
-        // Anywhere else it stays where it was put.
-        Assert.Equal(DriverTableColumn.PlacesGained, DriverTableColumnLayout.Normalize([DriverTableColumn.PlacesGained])[0]);
+        Assert.DoesNotContain(DriverTableColumn.CarNumber, options.ColumnOrder);
+        Assert.Equal(0, options.Columns.Driver);
+        Assert.Equal(1, options.Columns.Position);
+        Assert.Equal(2, options.Columns.CarNumber);
+        Assert.Equal(3, options.Columns.PlacesGained);
     }
 
     [Fact]
-    public void NumberPlate_HoldsBothFiguresSideBySide_OrWhicheverIsShown_SoTheClassLineStays()
+    public void TheCarNumber_GoesWithThePosition_ButStaysSwitchedOn()
     {
         var options = new DriverTableOptions(DriverTable.Standings);
-        Assert.Equal(NumberPlateKind.PositionAndNumber, options.Columns.Plate);
-        Assert.Equal(2, options.Columns.PlateSpan);
-
-        // A hidden column between them takes no room, so it doesn't part them.
-        options.ColumnOrder = [DriverTableColumn.Position, DriverTableColumn.CarBrand, DriverTableColumn.CarNumber];
-        Assert.Equal(NumberPlateKind.PositionAndNumber, options.Columns.Plate);
-        Assert.Equal(3, options.Columns.PlateSpan);
-
-        // Apart, the plate stays with the position.
-        options.ShowCarBrand = true;
-        Assert.Equal(NumberPlateKind.Position, options.Columns.Plate);
-        Assert.Equal(1, options.Columns.PlateSpan);
-        options.ColumnOrder = [DriverTableColumn.CarNumber, DriverTableColumn.Position];
-        Assert.Equal(NumberPlateKind.Position, options.Columns.Plate);
-        Assert.Equal(1, options.Columns.PlateSlot);
-
-        options.ColumnOrder = [DriverTableColumn.Position, DriverTableColumn.CarNumber];
-        options.ShowCarNumber = false;
-        Assert.Equal(NumberPlateKind.Position, options.Columns.Plate);
-        Assert.Equal(DriverTableColumnLayout.PositionAloneWidth, options.Columns.Width0);
+        Assert.True(options.Columns.PlateHasNumber);
 
         options.ShowPosition = false;
-        Assert.Equal(NumberPlateKind.None, options.Columns.Plate);
+        Assert.False(options.ShowsCarNumber);
+        Assert.Equal(0, options.Columns.Width0);
+        Assert.Equal(0, options.Columns.Width1);
+        Assert.True(options.IsVisible(DriverTableColumn.CarNumber)); // the setting, as saved
 
-        options.ShowCarNumber = true;
-        Assert.Equal(NumberPlateKind.Number, options.Columns.Plate);
-        Assert.Equal(options.Columns.CarNumber, options.Columns.PlateSlot);
+        options.ShowPosition = true;
+        Assert.True(options.ShowsCarNumber);
+
+        // Without it, the position keeps room for the class line.
+        options.ShowCarNumber = false;
+        Assert.False(options.Columns.PlateHasNumber);
+        Assert.Equal(DriverTableColumnLayout.PositionAloneWidth, options.Columns.Width0);
+        Assert.Equal(0, options.Columns.Width1);
     }
 
     [Fact]
@@ -134,24 +126,6 @@ public class DriverTableColumnOrderTests
         config.Remove("licensePoints");
         Codec(options).Apply(config);
         Assert.False(options.ShowLicensePoints);
-    }
-
-    [Fact]
-    public void AnOrderTheWidgetWouldRearrange_IsRearrangedInTheListToo()
-    {
-        var applied = new List<IReadOnlyList<Enum>>();
-        var setting = new ReorderListSetting(
-            "Columns",
-            null,
-            DriverTableColumnLayout.DefaultOrder.Select(column => new ReorderListItem(column, new ChipSetting(column.ToString(), null, true, _ => { }))),
-            applied.Add,
-            normalize: order => DriverTableColumnLayout.Normalize(order.Cast<DriverTableColumn>()).Cast<Enum>());
-
-        setting.Move(2, 1); // places gained, dropped between the position and the number
-
-        Assert.Empty(applied);
-        Assert.Equal(DriverTableColumn.CarNumber, setting.Items[1].Key);
-        Assert.Equal(DriverTableColumn.CarNumber, setting.VisibleItems[1].Key);
     }
 
     [Fact]
@@ -202,7 +176,7 @@ public class DriverTableColumnOrderTests
 
         var order = Assert.Single(applied);
         Assert.Equal(DriverTableColumn.Position, (DriverTableColumn)order[2]);
-        Assert.Equal(DriverTableColumn.CarNumber, (DriverTableColumn)order[0]);
+        Assert.Equal(DriverTableColumn.PlacesGained, (DriverTableColumn)order[0]);
     }
 
     [Fact]

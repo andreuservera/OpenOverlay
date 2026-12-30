@@ -134,6 +134,7 @@ public static class WidgetSettings
             Column(ColumnLabel(column), column, options, context),
             column switch
             {
+                DriverTableColumn.Position => Column(ColumnLabel(DriverTableColumn.CarNumber), DriverTableColumn.CarNumber, options, context),
                 DriverTableColumn.IRating => Column(
                     Loc.T("ws.gainLoss"), DriverTableColumn.IRatingDelta, options, context, Loc.T("cp.theEstimatedIratingGain")),
                 DriverTableColumn.License => LicensePoints(options, context),
@@ -147,8 +148,7 @@ public static class WidgetSettings
             options.ColumnOrder = order.Cast<DriverTableColumn>().ToList();
             context.Persist(() => DriverTableOptionsStore.SaveColumnOrder(options.Table, options.ColumnOrder));
         },
-        DriverTableColumnLayout.DefaultOrder.Cast<Enum>(),
-        order => DriverTableColumnLayout.Normalize(order.Cast<DriverTableColumn>()).Cast<Enum>());
+        DriverTableColumnLayout.DefaultOrder.Cast<Enum>());
 
     private static ChipSetting LicensePoints(DriverTableOptions options, WidgetSettingsContext context) => new(
         Loc.T("ws.licensePoints"),

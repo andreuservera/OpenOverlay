@@ -8,7 +8,7 @@ namespace IRacingOverlay.App.Widgets;
 /// What sits behind a driver-table row's position and car number: a filled plate cut in two on the
 /// slant, "8 / 7", with the car's class colour as the line between the halves. Two greys on every
 /// row but yours, which is amber and white. The line is all that says a car's class, so it stays
-/// when only one of the two figures is shown: after the position, or before the number.
+/// after the position when the number is hidden.
 /// Only the shapes: the figures are the row's own text, on top.
 /// </summary>
 public sealed class NumberPlate : FrameworkElement
@@ -20,9 +20,8 @@ public sealed class NumberPlate : FrameworkElement
     private const double LineWidth = 5;
     private const double Gap = 1;
     private const double LineRoom = (LineWidth / 2) + Gap;
-    // Where the line crosses mid-height, from the start of the column it is in.
+    // Where the line crosses mid-height, from the start of the position's column.
     private const double AfterPosition = 29;
-    private const double BeforeNumber = 2;
     // What the plate leaves free at the end of its columns, before the next one.
     private const double TrailingRoom = 7.5;
 
@@ -66,44 +65,30 @@ public sealed class NumberPlate : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (Columns is not { } columns || columns.Plate == NumberPlateKind.None || ActualWidth <= 0 || ActualHeight <= 0)
+        if (Columns is not { } columns || ActualWidth <= 0 || ActualHeight <= 0)
         {
             return;
         }
 
         // Out over the row's inset (or the previous column's trailing room) on the left.
         var left = -columns.PlateLead;
-        var right = ActualWidth - TrailingRoom;
         var room = ClassBrush is null ? Gap : LineRoom;
         var positionFill = IsPlayer ? PlayerPositionFill : PositionFill;
-        var numberFill = IsPlayer ? PlayerNumberFill : NumberFill;
-        switch (columns.Plate)
+        if (columns.PlateHasNumber)
         {
-            case NumberPlateKind.PositionAndNumber:
-                dc.DrawGeometry(GapFill, null, Slanted(left, right, straightLeft: true));
-                dc.DrawGeometry(positionFill, null, Slanted(left, AfterPosition - room, straightLeft: true));
-                dc.DrawGeometry(numberFill, null, Slanted(AfterPosition + room, right));
-                DrawClassLine(AfterPosition);
-                break;
-            case NumberPlateKind.Position:
-                dc.DrawGeometry(positionFill, null, Slanted(left, AfterPosition - LineRoom, straightLeft: true));
-                DrawClassLine(AfterPosition);
-                break;
-            case NumberPlateKind.Number when ClassBrush is null:
-                dc.DrawGeometry(numberFill, null, Slanted(left, right, straightLeft: true));
-                break;
-            case NumberPlateKind.Number:
-                DrawClassLine(BeforeNumber);
-                dc.DrawGeometry(numberFill, null, Slanted(BeforeNumber + LineRoom, right));
-                break;
+            var right = ActualWidth - TrailingRoom;
+            dc.DrawGeometry(GapFill, null, Slanted(left, right, straightLeft: true));
+            dc.DrawGeometry(positionFill, null, Slanted(left, AfterPosition - room, straightLeft: true));
+            dc.DrawGeometry(IsPlayer ? PlayerNumberFill : NumberFill, null, Slanted(AfterPosition + room, right));
+        }
+        else
+        {
+            dc.DrawGeometry(positionFill, null, Slanted(left, AfterPosition - LineRoom, straightLeft: true));
         }
 
-        void DrawClassLine(double x)
+        if (ClassBrush is not null)
         {
-            if (ClassBrush is not null)
-            {
-                dc.DrawGeometry(ClassBrush, null, Slanted(x - (LineWidth / 2), x + (LineWidth / 2)));
-            }
+            dc.DrawGeometry(ClassBrush, null, Slanted(AfterPosition - (LineWidth / 2), AfterPosition + (LineWidth / 2)));
         }
     }
 

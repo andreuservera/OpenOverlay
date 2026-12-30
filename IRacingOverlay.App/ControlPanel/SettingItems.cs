@@ -462,8 +462,8 @@ public sealed class ChipGroupSetting : SettingItem
 }
 
 /// <summary>One entry in a <see cref="ReorderListSetting"/>: its show/hide switch and, for an entry
-/// that carries a second part (a table's iRating and its delta, a licence and its points), that
-/// part's switch too.</summary>
+/// that carries a second part (a table's position and its car number, an iRating and its delta, a
+/// licence and its points), that part's switch too.</summary>
 public sealed class ReorderListItem : INotifyPropertyChanged
 {
     private bool _isDragging;
@@ -514,22 +514,17 @@ public sealed class ReorderListSetting : SettingItem
 {
     private readonly Action<IReadOnlyList<Enum>> _apply;
     private readonly IReadOnlyList<Enum>? _defaultOrder;
-    private readonly Func<IReadOnlyList<Enum>, IEnumerable<Enum>>? _normalize;
     private IReadOnlyList<Enum> _applied;
 
     /// <param name="defaultOrder">The order the list comes in, for "Reset order"; null hides it.</param>
-    /// <param name="normalize">Puts an order the widget wouldn't use as given into the one it would,
-    /// so the list always shows the widget's.</param>
     public ReorderListSetting(
         string label,
         string? hint,
         IEnumerable<ReorderListItem> items,
         Action<IReadOnlyList<Enum>> apply,
-        IEnumerable<Enum>? defaultOrder = null,
-        Func<IReadOnlyList<Enum>, IEnumerable<Enum>>? normalize = null)
+        IEnumerable<Enum>? defaultOrder = null)
         : base(label, hint)
     {
-        _normalize = normalize;
         Items = new ObservableCollection<ReorderListItem>(items);
         _applied = Order;
         _apply = apply;
@@ -599,11 +594,6 @@ public sealed class ReorderListSetting : SettingItem
     /// <summary>Applies the list's order if it differs from the last one applied.</summary>
     public void CommitOrder()
     {
-        if (_normalize is not null)
-        {
-            Arrange(_normalize(Order).ToList());
-        }
-
         var order = Order;
         if (order.SequenceEqual(_applied))
         {
@@ -626,12 +616,7 @@ public sealed class ReorderListSetting : SettingItem
     /// <summary>Puts the entries in <paramref name="order"/>; any it doesn't name keep their place at the end.</summary>
     public void SetOrder(IEnumerable<Enum> order)
     {
-        Arrange(order.ToList());
-        CommitOrder();
-    }
-
-    private void Arrange(List<Enum> wanted)
-    {
+        var wanted = order.ToList();
         var sorted = Items.OrderBy(item => wanted.IndexOf(item.Key) is var index and >= 0 ? index : int.MaxValue).ToList();
         for (var i = 0; i < sorted.Count; i++)
         {
@@ -643,6 +628,7 @@ public sealed class ReorderListSetting : SettingItem
         }
 
         Split();
+        CommitOrder();
     }
 
     private void ResetOrder()

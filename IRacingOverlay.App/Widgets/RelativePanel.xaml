@@ -112,7 +112,7 @@
                 <TextBlock Grid.Column="{Binding Options.Columns.PlacesGained, ElementName=Root}" Text="{loc:T table.placesGained}" Style="{StaticResource HeadCentered}"
                            Visibility="{Binding Options.ShowPlacesGained, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CarNumber, ElementName=Root}" Text="{loc:T table.car}" Style="{StaticResource HeadCentered}"
-                           Visibility="{Binding Options.ShowCarNumber, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
+                           Visibility="{Binding Options.ShowsCarNumber, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CarBrand, ElementName=Root}" Text="{loc:T table.brand}" Style="{StaticResource HeadIcon}"
                            Visibility="{Binding Options.ShowCarBrand, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CountryFlag, ElementName=Root}" Text="{loc:T table.flag}" Style="{StaticResource HeadIcon}"
