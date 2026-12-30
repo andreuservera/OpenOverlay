@@ -45,7 +45,7 @@ that turns with your car; and a one-line session bar with the fields you choose:
 
 ![Weather and Track & session](docs/screenshots/weather.png)
 
-**More widgets** — Fuel calculator, Flags, Tires, Pedal trace, Delta, Incidents and Track map:
+**More widgets** — Fuel calculator, Flags, Tires, Pedal trace, Delta, Incidents and Cars on track:
 
 ![More widgets](docs/screenshots/widgets.png)
 
@@ -58,7 +58,7 @@ widget's size and settings for that layout:
 
 ![Layout editor](docs/screenshots/layout-editor.png)
 
-**Fullscreen dashboard**, for a second monitor — track map, track info, standings, relative, tires,
+**Fullscreen dashboard**, for a second monitor — cars on track, track info, standings, relative, tires,
 flags, fuel calculator, incidents, delta, cockpit and pedals all on one screen:
 
 ![Fullscreen dashboard](docs/screenshots/dashboard.png)
@@ -101,7 +101,7 @@ flags, fuel calculator, incidents, delta, cockpit and pedals all on one screen:
 - **Pedal trace** — scrolling throttle, brake and clutch trace with ABS activity marked, plus
   optional gear, speed and steering; choose and reorder its parts.
 - **Incidents** — your incident count, and your team's in a team race.
-- **Track map** — every car's position around the lap on one bar, coloured by class.
+- **Cars on track** — every car's position around the lap on one bar, coloured by class.
 - **Circuit map** — every car on the track's real shape. The shape is learnt from one clean lap you drive at the track (no pit road, no tow or reset) and kept in `%LOCALAPPDATA%\IRacingOverlay\trackmaps`; delete a track's file there to learn it again.
 - **Radar** — the cars around you seen from above: who is alongside and on which side, and how close the cars behind and ahead are, within 20 m. iRacing only says which side a car is on, not exactly where, so cars alongside sit in a lane beside yours.
 

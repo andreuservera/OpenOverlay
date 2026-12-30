@@ -80,7 +80,8 @@ public static class WidgetCatalog
 
         new(Standings, "M3,20 H21 M6,20 V13 H10 V20 M10,20 V8 H14 V20 M14,20 V15 H18 V20"),
 
-        new(TrackMap, "M5,7 H13 A5,5 0 0 1 13,17 H9 A4,4 0 0 1 9,9 H19", PreviewWidth: 700, HeaderByDefault: false, PreviewPhoto: "singapur.jpg"),
+        // The lap as a line from start/finish to start/finish, with cars along it.
+        new(TrackMap, "M3,7 V17 M21,7 V17 M3,12 H5 M10,12 H13 M18,12 H21 M5,12 A2.5,2.5 0 1 1 10,12 A2.5,2.5 0 1 1 5,12 Z M13,12 A2.5,2.5 0 1 1 18,12 A2.5,2.5 0 1 1 13,12 Z", PreviewWidth: 700, HeaderByDefault: false, PreviewPhoto: "singapur.jpg"),
 
         // Circuit map: switched off for now. Live telemetry carries no positions, so it only drew a
         // track after a full lap there (line to line, no pits, no reset, with the widget open), and
