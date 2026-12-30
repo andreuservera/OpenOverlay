@@ -17,7 +17,8 @@ namespace IRacingOverlay.App.Widgets.Cockpit;
 /// adjusters the colour of their rotary on a GT3 wheel (ABS yellow, TC blue, brake bias orange).
 /// Values are heavy condensed italic in tabular figures, so a number never shifts sideways as its
 /// digits change. Otherwise colour marks a state: the shift point, ABS intervening, low fuel, a hot
-/// temperature, incidents near the limit, gaining or losing time.
+/// temperature, incidents near the limit, gaining or losing time. A new incident flashes its module
+/// (<see cref="IncidentFlash"/>).
 ///
 /// The screen and panels follow the widget's opacity setting (<see cref="Overlay.BackgroundOpacity"/>,
 /// read off the faded panel brush), so the background fades like any other widget's while the
@@ -38,9 +39,12 @@ public sealed class CockpitDashboard : FrameworkElement
         new FrameworkPropertyMetadata(SystemFonts.MessageFontFamily, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((CockpitDashboard)d)._labelFace = null));
 
     private const int ShiftFlashHalfPeriodMs = 90;
-    private const double Padding = 7;
+    internal const double Padding = 7;
     private const double LabelSize = 9.5;
-    private const double SmallValueSize = 19;
+    internal const double SmallValueSize = 19;
+
+    // Centre line of the figures in a shared card: clear of the label over them.
+    private const double SmallValueCenter = 23;
 
     // Space the label takes at the top of a card.
     private const double LabelBand = 12;
@@ -60,6 +64,9 @@ public sealed class CockpitDashboard : FrameworkElement
     private const double StripeWidth = 3;
     private const double ItalicSkewDegrees = -12;
 
+    // How far the slant carries the figures past their upright box, in ems: half on each side.
+    private const double ItalicLean = 0.16;
+
     // 5 green, 5 yellow, 4 red; every lamp red at the shift point.
     private static readonly string[] LampColors = ["#3DD68C", "#FFD24D", "#F04438"];
     private const string ShiftPointColor = "#F04438";
@@ -67,11 +74,14 @@ public sealed class CockpitDashboard : FrameworkElement
     private static readonly ConcurrentDictionary<string, Brush> BrushCache = new();
     private static readonly ConcurrentDictionary<string, Pen> PenCache = new();
 
-    // Keeps the shift-point flash on a wall-clock cadence independent of the telemetry refresh
-    // rate; only runs while the lights are flashing.
+    // Keeps the shift-point and incident flashes on a wall-clock cadence independent of the
+    // telemetry refresh rate; only runs while one of them is on.
     private readonly DispatcherTimer _flashTimer = new() { Interval = TimeSpan.FromMilliseconds(30) };
 
     private readonly Dictionary<(string Text, double X, double Y), Drawing> _labels = new();
+
+    private readonly IncidentAlertTracker _incidents = new();
+    private IncidentFlash? _incidentFlash;
 
     private CockpitState _state = CockpitState.Empty;
     private CockpitLayout _layout = CockpitLayout.Empty;
@@ -87,9 +97,13 @@ public sealed class CockpitDashboard : FrameworkElement
         SetResourceReference(PanelBackgroundProperty, "Theme.PanelBackground");
         SetResourceReference(ValueFontProperty, "Theme.GearFontFamily");
         SetResourceReference(LabelFontProperty, "Theme.LabelFontFamily");
-        _flashTimer.Tick += (_, _) => InvalidateVisual();
+        _flashTimer.Tick += (_, _) =>
+        {
+            RunFlashTimer();
+            InvalidateVisual();
+        };
         Unloaded += (_, _) => _flashTimer.Stop();
-        Loaded += (_, _) => _flashTimer.IsEnabled = _state.ShiftBlink;
+        Loaded += (_, _) => RunFlashTimer();
     }
 
     /// <summary>The app's panel brush. Not drawn: its opacity is how far the widget's opacity
@@ -121,8 +135,39 @@ public sealed class CockpitDashboard : FrameworkElement
             Compose();
         }
 
-        _flashTimer.IsEnabled = state.ShiftBlink && IsLoaded;
+        WatchIncidents(state.Incidents);
+        RunFlashTimer();
         InvalidateVisual();
+    }
+
+    /// <summary>Starts a flash when the driver's own count goes up, told apart by the same tracker as
+    /// the Incidents widget. A light contact (0x) adds nothing, so it doesn't flash.</summary>
+    private void WatchIncidents(IncidentState? incidents)
+    {
+        if (incidents is null)
+        {
+            // Disconnected: the next count is a baseline, not an incident.
+            _incidents.Reset();
+            _incidentFlash = null;
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        if (_incidents.Observe(incidents.MyIncidentCount, TimeSpan.FromMilliseconds(now), incidents.LatestReport)
+            is { Points: > 0, IsCorrection: false } alert)
+        {
+            _incidentFlash = new IncidentFlash(alert.Points, now);
+        }
+    }
+
+    private void RunFlashTimer()
+    {
+        if (_incidentFlash is { } flash && flash.IsOver(Environment.TickCount64))
+        {
+            _incidentFlash = null;
+        }
+
+        _flashTimer.IsEnabled = IsLoaded && (_state.ShiftBlink || _incidentFlash is not null);
     }
 
     /// <summary>Which modules to show, in order, and whether the lights and the radar are on. The
@@ -262,9 +307,24 @@ public sealed class CockpitDashboard : FrameworkElement
             dc.DrawGeometry(B(Tint(tone, 0x40)), null, shape);
         }
 
-        dc.DrawRectangle(B(alarm ? tone : adjuster ?? StripeColor), null, new Rect(r.X, r.Y, StripeWidth, r.Height));
-        Label(dc, spec.Label(_state.UnitSystem), r.X + Padding + 1, r.Y + 3, alarm ? tone : adjuster ?? LabelColor);
+        var stripe = alarm ? tone : adjuster ?? StripeColor;
+        var label = alarm ? tone : adjuster ?? LabelColor;
+        var value = reading.Value;
         var valueColor = reading.Tone == CockpitTone.Normal ? ValueColor : tone;
+
+        // An incident takes the card over for a moment, whatever its state.
+        if (cell.Module == CockpitModule.Incidents && _incidentFlash is { } flash)
+        {
+            var now = Environment.TickCount64;
+            dc.DrawGeometry(B(Tint(flash.Color, (int)(flash.Wash(now) * 255))), null, shape);
+            if (flash.ShowsPoints(now))
+            {
+                (value, valueColor, stripe, label) = (flash.Text, ValueColor, flash.Color, ValueColor);
+            }
+        }
+
+        dc.DrawRectangle(B(stripe), null, new Rect(r.X, r.Y, StripeWidth, r.Height));
+        Label(dc, spec.Label(_state.UnitSystem), r.X + Padding + 1, r.Y + 3, label);
 
         if (reading.Bars is { } bars)
         {
@@ -275,13 +335,13 @@ public sealed class CockpitDashboard : FrameworkElement
         var maxWidth = r.Width - (2 * Padding);
         if (!cell.FullHeight)
         {
-            Figures(dc, reading.Value, SmallValueSize, B(valueColor), r.Right - Padding, r.Y + 21, centered: false, maxWidth);
+            Figures(dc, value, SmallValueSize, B(valueColor), r.Right - Padding, r.Y + SmallValueCenter, centered: false, maxWidth);
             return;
         }
 
         var middle = r.Y + LabelBand + ((r.Height - LabelBand) / 2);
-        var x = spec.Centered ? r.X + (r.Width / 2) : r.Right - Padding;
-        Figures(dc, reading.Value, spec.FullSize, B(valueColor), x, middle, spec.Centered, maxWidth);
+        var x = spec.Centered ? r.X + ((StripeWidth + r.Width) / 2) : r.Right - Padding;
+        Figures(dc, value, spec.FullSize, B(valueColor), x, middle, spec.Centered, maxWidth);
 
         if (reading.Gauge is { } gauge)
         {
@@ -394,7 +454,7 @@ public sealed class CockpitDashboard : FrameworkElement
         }
 
         dc.PushTransform(new SkewTransform(ItalicSkewDegrees, 0, x, capCenterY));
-        UprightFigures(dc, text, size, brush, x - (size * 0.08), capCenterY, centered, maxWidth);
+        UprightFigures(dc, text, size, brush, x, capCenterY, centered, maxWidth);
         dc.Pop();
     }
 
@@ -409,16 +469,16 @@ public sealed class CockpitDashboard : FrameworkElement
         var indices = new ushort[text.Length];
         var advances = new double[text.Length];
         var offsets = new Point[text.Length];
-        var slot = Enumerable.Range('0', 10).Max(digit => glyphs.AdvanceWidths[glyphs.CharacterToGlyphMap[digit]]);
+        var slot = DigitSlot(glyphs);
         for (var i = 0; i < text.Length; i++)
         {
             indices[i] = glyphs.CharacterToGlyphMap[text[i]];
             var own = glyphs.AdvanceWidths[indices[i]];
-            advances[i] = char.IsAsciiDigit(text[i]) ? slot : own;
+            advances[i] = Advance(glyphs, text[i], slot);
             offsets[i] = new Point((advances[i] - own) / 2, 0);
         }
 
-        size = Math.Min(size, maxWidth / advances.Sum());
+        size = FittedSize(glyphs, text, size, maxWidth);
         for (var i = 0; i < text.Length; i++)
         {
             advances[i] *= size;
@@ -426,21 +486,35 @@ public sealed class CockpitDashboard : FrameworkElement
         }
 
         var total = advances.Sum();
-        var left = centered ? x - (total / 2) : x - total;
+        var left = centered ? x - (total / 2) : x - total - (size * ItalicLean / 2);
         var baseline = capCenterY + (glyphs.CapsHeight * size / 2);
         var run = new GlyphRun(glyphs, 0, false, size, (float)PixelsPerDip, indices, new Point(left, baseline),
             advances, offsets, null, null, null, null, null);
         dc.DrawGlyphRun(brush, run);
     }
 
+    /// <summary><paramref name="size"/>, or the largest size at which the slanted figures fit
+    /// <paramref name="maxWidth"/> if that is smaller.</summary>
+    internal static double FittedSize(GlyphTypeface glyphs, string text, double size, double maxWidth)
+    {
+        var slot = DigitSlot(glyphs);
+        return Math.Min(size, maxWidth / (text.Sum(c => Advance(glyphs, c, slot)) + ItalicLean));
+    }
+
+    private static double DigitSlot(GlyphTypeface glyphs) =>
+        Enumerable.Range('0', 10).Max(digit => glyphs.AdvanceWidths[glyphs.CharacterToGlyphMap[digit]]);
+
+    private static double Advance(GlyphTypeface glyphs, char c, double slot) =>
+        char.IsAsciiDigit(c) ? slot : glyphs.AdvanceWidths[glyphs.CharacterToGlyphMap[c]];
+
     private void FiguresBySlot(DrawingContext dc, string text, double size, Brush brush, double x, double capCenterY, bool centered, double maxWidth)
     {
         var characters = text.Select(c => Formatted(c.ToString(), ValueFace, size, brush)).ToArray();
         var slot = Enumerable.Range('0', 10).Max(digit => Formatted(((char)digit).ToString(), ValueFace, size, brush).WidthIncludingTrailingWhitespace);
         var widths = text.Select((c, i) => char.IsAsciiDigit(c) ? slot : characters[i].WidthIncludingTrailingWhitespace).ToArray();
-        var scale = Math.Min(1, maxWidth / widths.Sum());
+        var scale = Math.Min(1, maxWidth / (widths.Sum() + (size * ItalicLean)));
         var total = widths.Sum() * scale;
-        var left = centered ? x - (total / 2) : x - total;
+        var left = centered ? x - (total / 2) : x - total - (size * scale * ItalicLean / 2);
         if (scale < 1)
         {
             dc.PushTransform(new ScaleTransform(scale, scale, left, capCenterY));

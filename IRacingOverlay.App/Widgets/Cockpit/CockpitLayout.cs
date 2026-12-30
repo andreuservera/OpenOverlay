@@ -99,7 +99,7 @@ internal sealed record CockpitLayout(
             }
             else
             {
-                columns.Add(new Column([modules[i]], spec.Width));
+                columns.Add(new Column([modules[i]], spec.FullWidth));
             }
         }
 
