@@ -33,7 +33,9 @@
          nothing drawn inside but the start/finish chequers and the cars, which fill it top to
          bottom. The player's car sits in a soft column of light. -->
     <ov:WidgetFrame x:Name="Frame" Padding="0,1" Title="{loc:T widget.TrackMap.name}">
-        <Grid x:Name="MapArea" Height="22" SizeChanged="OnMapAreaSizeChanged">
+        <!-- No layout rounding in here: windows that turn it on (control panel, layout editor) pass it
+             down, and it moves each number to a whole unit, visibly off its disc's centre. -->
+        <Grid x:Name="MapArea" Height="22" UseLayoutRounding="False" SizeChanged="OnMapAreaSizeChanged">
             <!-- Start/finish: a chequered strip at each end, since the lap starts at the left and
                  finishes back on the same line at the right. Flush with the panel's edges; the
                  map is clipped to the panel's rounded corners so they follow its outline. -->

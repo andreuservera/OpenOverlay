@@ -6,7 +6,9 @@
     <!-- The track's real shape, learned from a lap driven there, with every car on it. Until the
          shape is known, a line saying a clean lap will draw it. -->
     <ov:WidgetFrame x:Name="Frame" Padding="6" Title="{loc:T widget.CircuitMap.name}">
-        <Grid x:Name="MapArea" Width="240" Height="240" SizeChanged="OnMapAreaSizeChanged">
+        <!-- No layout rounding in here: windows that turn it on (control panel, layout editor) pass it
+             down, and it moves each number to a whole unit, visibly off its disc's centre. -->
+        <Grid x:Name="MapArea" Width="240" Height="240" UseLayoutRounding="False" SizeChanged="OnMapAreaSizeChanged">
             <!-- A wide dark band under a thin light line reads as tarmac against any backdrop. -->
             <Path x:Name="TrackBed" Stroke="#CC0A0C0F" StrokeThickness="9" StrokeLineJoin="Round"/>
             <Path x:Name="TrackLine" Stroke="#B3B4BCC8" StrokeThickness="3" StrokeLineJoin="Round"/>
