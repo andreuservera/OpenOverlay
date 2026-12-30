@@ -135,10 +135,13 @@ public sealed partial class ControlPanelViewModel
                 index => SetAutoOpen(id, SessionChoices[index], LayoutStore.Get(id)?.AutoCar)));
             group.Items.Add(new ChoiceSetting(
                 Loc.T("layouts.auto.car"),
-                CurrentCar is null && layout.AutoCar is null ? Loc.T("layouts.auto.car.hint") : null,
+                null,
                 carLabels,
                 Math.Max(0, cars.FindIndex(car => string.Equals(car, layout.AutoCar, StringComparison.OrdinalIgnoreCase))),
-                index => SetAutoOpen(id, LayoutStore.Get(id)?.AutoSessions ?? [], cars[index])));
+                index => SetAutoOpen(id, LayoutStore.Get(id)?.AutoSessions ?? [], cars[index]))
+            {
+                Tip = CurrentCar is null && layout.AutoCar is null ? Loc.T("layouts.auto.car.hint") : null,
+            });
         }
 
         return group;

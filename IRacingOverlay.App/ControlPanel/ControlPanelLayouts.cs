@@ -206,14 +206,17 @@ public sealed partial class ControlPanelViewModel
         var layouts = LayoutStore.List();
         var create = new ActionSetting(
             Loc.T("layouts.newLayout"),
-            Loc.T("layouts.forOneMonitorAt"),
+            null,
             Loc.T("layouts.create"),
             CreateLayout);
         var import = new ActionSetting(
             Loc.T("layouts.importLayout"),
-            Loc.T("layouts.fromALayoutJson"),
+            null,
             Loc.T("layouts.import"),
-            ImportLayout);
+            ImportLayout)
+        {
+            Tip = Loc.T("layouts.fromALayoutJson"),
+        };
 
         if (layouts.Count == 0)
         {
@@ -253,7 +256,7 @@ public sealed partial class ControlPanelViewModel
             card.DeleteCommand = card.MenuAction(() => DeleteLayout(id));
         }
 
-        var shortcuts = new SettingsGroup(Loc.T("layouts.shortcuts"), Loc.T("layouts.eachOpensItsLayout"));
+        var shortcuts = new SettingsGroup(Loc.T("layouts.shortcuts"));
         foreach (var layout in layouts)
         {
             shortcuts.Items.Add(LayoutShortcut(layout));
@@ -262,8 +265,7 @@ public sealed partial class ControlPanelViewModel
         return
         [
             new SettingsGroup(
-                Loc.T("layouts.yourLayouts"),
-                Loc.T("layouts.switchOneOnFrom"))
+                Loc.T("layouts.yourLayouts"))
                 .With(new LayoutCardsSetting(cards), create, import),
             shortcuts,
             AutoOpenGroup(layouts),

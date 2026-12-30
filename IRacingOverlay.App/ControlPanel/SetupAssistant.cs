@@ -33,8 +33,8 @@ public sealed class SetupAssistant : INotifyPropertyChanged
         Presets = WidgetPresets.All
             .Select((preset, index) => new SetupChoice(
                 preset.Name,
-                preset.Description,
                 string.Join(" · ", preset.Widgets.Select(key => WidgetCatalog.All.First(d => d.Key == key).Name)),
+                null,
                 index))
             .ToList();
         Select(Monitors, Monitors.FirstOrDefault());
@@ -82,7 +82,7 @@ public sealed class SetupAssistant : INotifyPropertyChanged
 
     /// <summary>What the last step says was done.</summary>
     public string Summary => Preset is { } preset && Monitor is { } monitor
-        ? Loc.F("setup.summary", preset.Name, preset.Detail, monitor.Name)
+        ? Loc.F("setup.summary", preset.Name, preset.Description, monitor.Name)
         : "";
 
     /// <summary>What leaving without finishing is called.</summary>
@@ -118,16 +118,17 @@ public sealed class SetupAssistant : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>A choice in the assistant: a monitor or a preset, as a selectable card.</summary>
-public sealed class SetupChoice(string name, string description, string detail, int index) : INotifyPropertyChanged
+/// <summary>A choice in the assistant: a monitor or a preset, as a selectable card. Its description goes
+/// under the name, at full width; its detail beside it, for something short.</summary>
+public sealed class SetupChoice(string name, string? description, string? detail, int index) : INotifyPropertyChanged
 {
     private bool _isSelected;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Name { get; } = name;
-    public string Description { get; } = description;
-    public string Detail { get; } = detail;
+    public string? Description { get; } = description;
+    public string? Detail { get; } = detail;
 
     /// <summary>Which monitor or preset, in the list it came from.</summary>
     public int Index { get; } = index;

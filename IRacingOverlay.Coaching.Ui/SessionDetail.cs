@@ -97,6 +97,8 @@ public sealed class SessionDetail : INotifyPropertyChanged
 
     public bool HasNotes => Notes.Count > 0;
 
+    public bool HasSummary => Headline.Count > 0 || HasNotes;
+
     public IReadOnlyList<MistakeItem> Mistakes { get; }
 
     public bool HasMistakes => Mistakes.Count > 0;
@@ -171,13 +173,10 @@ public sealed class SessionDetail : INotifyPropertyChanged
             _focus = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasFocus));
-            OnPropertyChanged(nameof(FocusHint));
         }
     }
 
     public bool HasFocus => _focus.Count > 0;
-
-    public string FocusHint => T(_focus.Any(f => f.Pinned) ? "coaching.focus.hintPinned" : "coaching.focus.hint");
 
     private bool CanPin => _focusStore is not null && Report.TrackKey is not null && Report.CarName is not null;
 
@@ -229,13 +228,11 @@ public sealed class MistakeItem(int rank, RecurringMistake m)
 
     public string Corner { get; } = m.CornerName;
 
-    public string Problem { get; } = Phrases.Problem(m.Kind, m.TypicalAmount, m.IsRamp, m.Laps, m.OutOf, m.TypicalLoss, m.Problem, m.NoBraking);
-
     public string Advice { get; } = Phrases.Advice(m.Kind, m.TypicalAmount, m.IsRamp, m.Advice, m.NoBraking) + ".";
 
     public string Cost { get; } = F("coaching.mistakes.cost", Phrases.Seconds(m.TypicalLoss), m.Laps, m.OutOf);
 
-    public override string ToString() => $"{Rank}. {Corner}: {Problem} {Advice}";
+    public override string ToString() => $"{Rank}. {Corner}: {Advice} {Cost}";
 }
 
 /// <summary>A row of the corners table.</summary>
@@ -612,7 +609,7 @@ public sealed class PassItem(PassRow p)
 
     public string Time { get; } = p.Time.ToString("0.000", Format.Culture);
 
-    public string Loss { get; } = p.IsBest ? T("coaching.best") : p.Loss is { } l ? $"+{l.ToString("0.00", Format.Culture)}" : Phrases.Flaws(p.Flaws);
+    public string Loss { get; } = p.IsBest ? T("coaching.best") : p.Loss is { } l ? $"+{l.ToString("0.00", Format.Culture)}" : "—";
 
     public string MinSpeed { get; } = p.MinSpeedKmh.ToString("0", Format.Culture);
 
@@ -622,9 +619,10 @@ public sealed class PassItem(PassRow p)
 
     public string Exit { get; } = p.ExitKmh.ToString("0", Format.Culture);
 
-    public string Findings { get; } = !p.Clean
+    /// <summary>Null, not empty, when there is nothing to say: an empty tooltip still opens.</summary>
+    public string? Findings { get; } = !p.Clean
         ? F("coaching.pass.notClean", Phrases.Flaws(p.Flaws))
-        : string.Join("; ", p.Issues.Count == p.Findings.Count && p.Issues.Count > 0
+        : p.Findings.Count == 0 ? null : string.Join("; ", p.Issues.Count == p.Findings.Count && p.Issues.Count > 0
             ? p.Issues.Select((i, n) => Phrases.Advice(i.Kind, i.Amount, i.IsRamp, p.Findings[n], i.NoBraking))
             : p.Findings.Select(SessionSummaryText.Capital));
 

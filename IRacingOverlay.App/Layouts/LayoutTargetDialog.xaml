@@ -20,18 +20,14 @@
     </Window.Resources>
 
     <StackPanel>
-        <StackPanel Margin="22,20,22,10">
-            <TextBlock x:Name="Heading" Style="{StaticResource Cp.Title}"/>
-            <TextBlock Style="{StaticResource Cp.Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
-                       Text="{loc:T target.aLayoutIsDesigned}"/>
-        </StackPanel>
+        <TextBlock x:Name="Heading" Style="{StaticResource Cp.Title}" Margin="22,20,22,10"/>
 
         <StackPanel Margin="22,0,22,12">
             <StackPanel x:Name="NameRow" Margin="0,6,0,6">
                 <TextBlock Text="{loc:T target.name}" Style="{StaticResource Cp.Body}" Foreground="{StaticResource Cp.Text}"/>
                 <Border Height="32" Padding="10,0" Margin="0,6,0,0" Background="{StaticResource Cp.Field}"
                         BorderBrush="{StaticResource Cp.Border}" BorderThickness="1" CornerRadius="6">
-                    <TextBox x:Name="NameBox" Style="{StaticResource Cp.TextBox}"
+                    <TextBox x:Name="NameBox" AutomationProperties.Name="{loc:T target.name}" Style="{StaticResource Cp.TextBox}"
                              FontFamily="{DynamicResource Theme.FontFamily}" MaxLength="60"
                              TextChanged="OnNameChanged"/>
                 </Border>
@@ -41,23 +37,23 @@
 
             <StackPanel Margin="0,6,0,6">
                 <TextBlock Text="{loc:T target.monitor}" Style="{StaticResource Cp.Body}" Foreground="{StaticResource Cp.Text}"/>
-                <ComboBox x:Name="MonitorBox" Style="{StaticResource Cp.ComboBox}" Margin="0,6,0,0"
+                <ComboBox x:Name="MonitorBox" AutomationProperties.Name="{loc:T target.monitor}" Style="{StaticResource Cp.ComboBox}" Margin="0,6,0,0"
                           SelectionChanged="OnMonitorChanged"/>
             </StackPanel>
 
             <StackPanel Margin="0,6,0,6">
                 <TextBlock Text="{loc:T target.resolution}" Style="{StaticResource Cp.Body}" Foreground="{StaticResource Cp.Text}"/>
-                <ComboBox x:Name="ResolutionBox" Style="{StaticResource Cp.ComboBox}" Margin="0,6,0,0"
+                <ComboBox x:Name="ResolutionBox" AutomationProperties.Name="{loc:T target.resolution}" Style="{StaticResource Cp.ComboBox}" Margin="0,6,0,0"
                           SelectionChanged="OnResolutionChanged"/>
                 <StackPanel x:Name="CustomRow" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
                     <Border Width="90" Height="32" Padding="10,0" Background="{StaticResource Cp.Field}"
                             BorderBrush="{StaticResource Cp.Border}" BorderThickness="1" CornerRadius="6">
-                        <TextBox x:Name="WidthBox" Style="{StaticResource Cp.TextBox}" MaxLength="4"/>
+                        <TextBox x:Name="WidthBox" AutomationProperties.Name="{loc:T target.resolution}" Style="{StaticResource Cp.TextBox}" MaxLength="4"/>
                     </Border>
                     <TextBlock Text="×" Style="{StaticResource Cp.Body}" VerticalAlignment="Center" Margin="8,0"/>
                     <Border Width="90" Height="32" Padding="10,0" Background="{StaticResource Cp.Field}"
                             BorderBrush="{StaticResource Cp.Border}" BorderThickness="1" CornerRadius="6">
-                        <TextBox x:Name="HeightBox" Style="{StaticResource Cp.TextBox}" MaxLength="4"/>
+                        <TextBox x:Name="HeightBox" AutomationProperties.Name="{loc:T target.resolution}" Style="{StaticResource Cp.TextBox}" MaxLength="4"/>
                     </Border>
                     <TextBlock Text="{loc:T target.px640To7680}" Style="{StaticResource Cp.Hint}" VerticalAlignment="Center"
                                Margin="10,0,0,0"/>

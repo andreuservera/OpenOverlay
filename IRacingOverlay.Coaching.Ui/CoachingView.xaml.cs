@@ -24,6 +24,8 @@ public partial class CoachingView : UserControl
         // Left edge on the tag's, just under it, whatever side Windows would open popups on.
         BetaTip.CustomPopupPlacementCallback = (_, target, _) =>
             [new System.Windows.Controls.Primitives.CustomPopupPlacement(new Point(0, target.Height + 4), System.Windows.Controls.Primitives.PopupPrimaryAxis.Horizontal)];
+        // The list of sessions gives way first when the interface is drawn large in a small window.
+        SizeChanged += (_, e) => ListColumn.Width = new GridLength(e.NewSize.Width < 700 ? 240 : 320);
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true)

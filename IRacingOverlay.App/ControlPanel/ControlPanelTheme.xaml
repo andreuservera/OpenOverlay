@@ -647,7 +647,8 @@
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal"/>
+                    <!-- One row, unless the place it sits in is narrower than its options. -->
+                    <WrapPanel/>
                 </ItemsPanelTemplate>
             </Setter.Value>
         </Setter>
@@ -753,7 +754,13 @@
                                           VerticalAlignment="Center" HorizontalAlignment="Left"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                          TextElement.Foreground="{StaticResource Cp.Text}"/>
+                                          TextElement.Foreground="{StaticResource Cp.Text}">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
 
                         <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
                                Focusable="False" PopupAnimation="Fade"
@@ -1046,6 +1053,7 @@
                         <Border x:Name="Rule" Height="1" Margin="19,10,16,4" Background="{StaticResource Cp.Border}"
                                 Visibility="Collapsed"/>
                         <ToggleButton x:Name="Header" Style="{StaticResource Cp.SectionHeader}" Margin="11,10,8,0"
+                                      AutomationProperties.Name="{Binding Name.Heading}"
                                       IsChecked="{Binding Name.IsCollapsed, Mode=TwoWay}">
                             <DockPanel>
                                 <Path x:Name="Chevron" DockPanel.Dock="Right" Style="{StaticResource Cp.SectionChevron}"/>
@@ -1237,7 +1245,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type cp:LayoutCard}">
-                    <Border x:Name="Card" Width="186" Margin="0,0,10,10" CornerRadius="8" Cursor="Hand"
+                    <Border x:Name="Card" Width="232" Margin="0,0,10,10" CornerRadius="8" Cursor="Hand"
                             Background="{StaticResource Cp.Field}" BorderBrush="{StaticResource Cp.Border}" BorderThickness="1"
                             SnapsToDevicePixels="True">
                         <Border.InputBindings>
@@ -1279,7 +1287,7 @@
                                         <Button x:Name="Toggle" Style="{StaticResource Cp.Button}" Content="{Binding ToggleText}"
                                                 Command="{Binding ToggleCommand}" ToolTip="{Binding ToggleTip}" MinWidth="64"/>
                                         <Button Style="{StaticResource Cp.Button}" Content="{loc:T cp.edit}" Margin="6,0,0,0"
-                                                Command="{Binding EditCommand}" ToolTip="{loc:T cp.openItInThe}"/>
+                                                Command="{Binding EditCommand}"/>
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
@@ -1310,26 +1318,28 @@
          what is not shown. Chips are dragged between them (InfoBarDrag); a chip on the table also
          has a ✕. Each chip's tooltip says what it is in full, so "SOF" never has to be guessed. -->
     <DataTemplate x:Key="Cp.InfoChipOnTable" DataType="{x:Type cp:InfoChip}">
-        <Border Height="26" CornerRadius="13" Margin="0,0,4,4" Padding="10,0,4,0" Cursor="SizeAll"
+        <Border MinHeight="26" CornerRadius="13" Margin="0,0,3,4" Padding="6,1,1,1" Cursor="SizeAll"
                 Background="{StaticResource Cp.AccentWash}" BorderBrush="#66FFD24D" BorderThickness="1"
-                ToolTip="{Binding Description}" Focusable="True" FocusVisualStyle="{StaticResource Cp.FocusRingPill}"
+                ToolTip="{Binding Tip}" Focusable="True" FocusVisualStyle="{StaticResource Cp.FocusRingPill}"
                 cp:InfoBarDrag.IsChip="True" AutomationProperties.Name="{Binding Label}">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource Theme.FontFamily}"
-                           FontSize="{StaticResource Cp.Size.Small}" FontWeight="SemiBold"
-                           Foreground="{StaticResource Cp.Accent}" VerticalAlignment="Center"/>
-                <Button Style="{StaticResource Cp.StepButton}" Width="18" Height="18" Focusable="False"
-                        Margin="4,0,0,0" ToolTip="{loc:T cp.hideIt}" cp:InfoBarDrag.Removes="True">
+            <!-- A slot narrower than the chip wraps its name, and never cuts the ✕. -->
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Cp.StepButton}" Width="16" Height="18" Focusable="False"
+                        ToolTip="{loc:T cp.hideIt}" AutomationProperties.Name="{loc:T cp.hideIt}"
+                        cp:InfoBarDrag.Removes="True">
                     <Path Style="{StaticResource Cp.CloseGlyph}" Width="8" Height="8"/>
                 </Button>
-            </StackPanel>
+                <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource Theme.FontFamily}"
+                           FontSize="{StaticResource Cp.Size.Small}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource Cp.Accent}" VerticalAlignment="Center"/>
+            </DockPanel>
         </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="Cp.InfoChipInTray" DataType="{x:Type cp:InfoChip}">
         <Border Height="26" CornerRadius="13" Margin="0,0,6,6" Padding="10,0" Cursor="SizeAll"
                 Background="{StaticResource Cp.SurfaceAlt}" BorderBrush="{StaticResource Cp.BorderStrong}" BorderThickness="1"
-                ToolTip="{Binding Description}" Focusable="True" FocusVisualStyle="{StaticResource Cp.FocusRingPill}"
+                ToolTip="{Binding Tip}" Focusable="True" FocusVisualStyle="{StaticResource Cp.FocusRingPill}"
                 cp:InfoBarDrag.IsChip="True" AutomationProperties.Name="{Binding Label}">
             <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource Theme.FontFamily}"
                        FontSize="{StaticResource Cp.Size.Small}" FontWeight="SemiBold"
@@ -1338,13 +1348,13 @@
     </DataTemplate>
 
     <DataTemplate x:Key="Cp.InfoBarSlotTemplate" DataType="{x:Type cp:InfoBarSlot}">
-        <Border x:Name="Slot" MinHeight="44" Margin="3" Padding="6,6,2,2" CornerRadius="6"
+        <Border x:Name="Slot" MinHeight="44" Margin="2,3" Padding="3,6,0,2" CornerRadius="6"
                 Background="Transparent" BorderBrush="{StaticResource Cp.BorderStrong}" BorderThickness="1"
                 cp:InfoBarDrag.Target="{Binding}" ToolTip="{Binding Name}">
             <Grid>
                 <TextBlock x:Name="Placeholder" Text="{Binding Name}" Style="{StaticResource Cp.Hint}"
                            Foreground="{StaticResource Cp.TextFaint}" Margin="2,0,0,4" Visibility="Collapsed"
-                           VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="NoWrap"/>
+                           VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"/>
                 <ItemsControl ItemsSource="{Binding Chips}" Focusable="False"
                               ItemTemplate="{StaticResource Cp.InfoChipOnTable}">
                     <ItemsControl.ItemsPanel>
@@ -1429,7 +1439,7 @@
     <DataTemplate x:Key="Cp.SetupChoiceTemplate" DataType="{x:Type cp:SetupChoice}">
         <Button Cursor="Hand" FocusVisualStyle="{StaticResource Cp.FocusRing}" Margin="0,0,0,8" HorizontalContentAlignment="Stretch"
                 Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                CommandParameter="{Binding}">
+                CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Chrome" Background="{StaticResource Cp.Field}" BorderBrush="{StaticResource Cp.Border}"
@@ -1459,11 +1469,13 @@
                 <StackPanel Grid.Column="1">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource Cp.Mono}"
-                                   Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320"/>
+                                   Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Visibility="{Binding Detail, Converter={StaticResource Cp.EmptyToCollapsed}}"/>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Cp.Body}" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Cp.Text}"/>
+                                   Foreground="{StaticResource Cp.Text}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding Description}" Style="{StaticResource Cp.Hint}"/>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource Cp.Hint}" TextWrapping="Wrap"
+                               Visibility="{Binding Description, Converter={StaticResource Cp.EmptyToCollapsed}}"/>
                 </StackPanel>
             </Grid>
         </Button>
@@ -1477,7 +1489,7 @@
     <!-- ===== Search results =====
          What was found, where it lives, and what it does: the whole row opens it. -->
     <DataTemplate x:Key="Cp.SearchResultTemplate" DataType="{x:Type cp:SearchResult}">
-        <Button Command="{Binding OpenCommand}" Cursor="Hand" FocusVisualStyle="{StaticResource Cp.FocusRing}" Margin="0,0,0,6"
+        <Button Command="{Binding OpenCommand}" Cursor="Hand" FocusVisualStyle="{StaticResource Cp.FocusRing}" Margin="0,0,0,6" AutomationProperties.Name="{Binding Title}"
                 HorizontalContentAlignment="Stretch">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
@@ -1523,13 +1535,13 @@
 
     <DataTemplate DataType="{x:Type cp:ToggleSetting}">
         <ContentControl Focusable="False" Template="{StaticResource Cp.SettingRow}">
-            <CheckBox Style="{StaticResource Cp.Switch}" IsChecked="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
+            <CheckBox Style="{StaticResource Cp.Switch}" IsChecked="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"/>
         </ContentControl>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type cp:ChoiceSetting}">
         <ContentControl Focusable="False" Template="{StaticResource Cp.SettingRow}">
-            <ComboBox Style="{StaticResource Cp.ComboBox}" ItemsSource="{Binding Options}" AutomationProperties.Name="{Binding Label}"
+            <ComboBox Style="{StaticResource Cp.ComboBox}" ItemsSource="{Binding Options}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"
                       SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"/>
         </ContentControl>
     </DataTemplate>
@@ -1541,7 +1553,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="−" Style="{StaticResource Cp.StepButton}" Margin="1,0,0,0"
                             Command="{Binding DecrementCommand}"/>
-                    <TextBox Style="{StaticResource Cp.TextBox}" Width="44" TextAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                    <TextBox Style="{StaticResource Cp.TextBox}" Width="44" TextAlignment="Center" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"
                              Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="{Binding Unit}" Style="{StaticResource Cp.Mono}" VerticalAlignment="Center"
                                Margin="0,0,4,0" Visibility="{Binding Unit, Converter={StaticResource Cp.EmptyToCollapsed}}"/>
@@ -1554,32 +1566,41 @@
 
     <DataTemplate DataType="{x:Type cp:SegmentedSetting}">
         <ContentControl Focusable="False" Template="{StaticResource Cp.SettingRow}">
-            <ListBox Style="{StaticResource Cp.Segmented}" ItemsSource="{Binding Options}" AutomationProperties.Name="{Binding Label}"
+            <ListBox Style="{StaticResource Cp.Segmented}" ItemsSource="{Binding Options}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"
                      SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"/>
         </ContentControl>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type cp:SliderSetting}">
         <ContentControl Focusable="False" Template="{StaticResource Cp.SettingRow}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- The slider is what gives way when the row is narrower than the whole control, so the
+                 value beside it is never cut. -->
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
                 <Button x:Name="StepDown" Style="{StaticResource Cp.StepButton}" Content="−" Margin="0,0,4,0"
                         Command="{Binding StepDownCommand}" ToolTip="{loc:T cp.oneStepDown}" Visibility="Collapsed"/>
-                <Slider Style="{StaticResource Cp.Slider}" Width="170" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                <Border Grid.Column="1" Width="170" HorizontalAlignment="Left"/>
+                <Slider Grid.Column="1" Style="{StaticResource Cp.Slider}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"
                         Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
                         SmallChange="{Binding Step}" LargeChange="{Binding Step}"
                         TickFrequency="{Binding Step}" IsSnapToTickEnabled="True"
                         cp:WheelSteps.IsEnabled="{Binding HasSteppers}"
                         Value="{Binding Value, Mode=TwoWay}"/>
-                <Button x:Name="StepUp" Style="{StaticResource Cp.StepButton}" Content="+" Margin="4,0,0,0"
+                <Button x:Name="StepUp" Grid.Column="2" Style="{StaticResource Cp.StepButton}" Content="+" Margin="4,0,0,0"
                         Command="{Binding StepUpCommand}" ToolTip="{loc:T cp.oneStepUp}" Visibility="Collapsed"/>
                 <!-- The value is also a field: type an exact one and press Enter. -->
-                <Border Background="{StaticResource Cp.Field}" BorderBrush="{StaticResource Cp.Border}" BorderThickness="1"
+                <Border Grid.Column="3" Background="{StaticResource Cp.Field}" BorderBrush="{StaticResource Cp.Border}" BorderThickness="1"
                         CornerRadius="6" Height="30" Width="64" Margin="10,0,0,0" Padding="8,0" SnapsToDevicePixels="True"
                         ToolTip="{loc:T cp.typeAValueAnd}">
-                    <TextBox Style="{StaticResource Cp.TextBox}" TextAlignment="Right" cp:CommitOnEnter.IsEnabled="True" AutomationProperties.Name="{Binding Label}"
+                    <TextBox Style="{StaticResource Cp.TextBox}" TextAlignment="Right" cp:CommitOnEnter.IsEnabled="True" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}"
                              Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                 </Border>
-            </StackPanel>
+            </Grid>
         </ContentControl>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasSteppers}" Value="True">
@@ -1662,7 +1683,8 @@
     <DataTemplate DataType="{x:Type cp:ReleaseSetting}">
         <Border BorderBrush="{StaticResource Cp.Border}" BorderThickness="0,1,0,0" Padding="0,3">
             <StackPanel>
-                <ToggleButton Style="{StaticResource Cp.ReleaseHeader}" IsChecked="{Binding IsExpanded, Mode=TwoWay}">
+                <ToggleButton Style="{StaticResource Cp.ReleaseHeader}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                              AutomationProperties.Name="{Binding Label}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -1724,24 +1746,18 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- Hotkey row: its own layout rather than Cp.SettingRow, because the line under the label turns
-         into a red explanation when a combination is refused or Windows won't register it. -->
+    <!-- Hotkey row: its own template rather than Cp.SettingRow, because a red explanation goes under
+         the label when a combination is refused or Windows won't register it. -->
     <DataTemplate DataType="{x:Type cp:HotkeySetting}">
-        <Grid Margin="0,10,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+        <cp:SettingRowPanel StacksAlike="True" Margin="0,10,0,10">
+            <StackPanel>
                 <TextBlock Text="{Binding Label}" Style="{StaticResource Cp.Body}" Foreground="{StaticResource Cp.Text}"
                            TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding Hint}" Style="{StaticResource Cp.Hint}"
-                           Visibility="{Binding HasError, Converter={StaticResource Cp.NotBoolToVis}}"/>
                 <TextBlock Text="{Binding Message}" Style="{StaticResource Cp.Hint}" Foreground="{StaticResource Cp.Danger}"
                            Visibility="{Binding HasError, Converter={StaticResource Cp.BoolToVis}}"/>
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <cp:HotkeyRecorder MinWidth="150" ToolTip="{loc:T cp.clickThenPressThe}" AutomationProperties.Name="{Binding Label}">
+            <StackPanel Orientation="Horizontal">
+                <cp:HotkeyRecorder MinWidth="150" ToolTip="{loc:T cp.clickThenPressThe}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}">
                     <cp:HotkeyRecorder.Style>
                         <Style TargetType="cp:HotkeyRecorder" BasedOn="{StaticResource Cp.Button}">
                             <Setter Property="Template">
@@ -1787,10 +1803,10 @@
                         ToolTip="{loc:T cp.clearThisShortcut}" Command="{Binding ClearCommand}">
                     <Path Style="{StaticResource Cp.CloseGlyph}" Width="10" Height="10"/>
                 </Button>
-                <CheckBox x:Name="EnabledSwitch" Style="{StaticResource Cp.Switch}" IsChecked="{Binding Enabled, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}" Margin="14,0,0,0"
+                <CheckBox x:Name="EnabledSwitch" Style="{StaticResource Cp.Switch}" IsChecked="{Binding Enabled, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Tip, TargetNullValue=''}" Margin="14,0,0,0"
                           VerticalAlignment="Center" ToolTip="{loc:T cp.enableOrDisableThis}"/>
             </StackPanel>
-        </Grid>
+        </cp:SettingRowPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasHotkey}" Value="False">
                 <Setter TargetName="ClearButton" Property="Visibility" Value="Hidden"/>
@@ -1837,7 +1853,7 @@
                                            Foreground="{StaticResource Cp.Text}" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"/>
                                 <CheckBox Grid.Column="1" Style="{StaticResource Cp.Switch}"
-                                          IsChecked="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
+                                          IsChecked="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Hint, TargetNullValue=''}"/>
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -1930,7 +1946,7 @@
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource Cp.FocusRing}"/>
         <Setter Property="Height" Value="24"/>
-        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Margin" Value="0,0,6,6"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -1959,13 +1975,13 @@
     <DataTemplate DataType="{x:Type cp:ReorderListSetting}">
         <ContentControl Focusable="False" Template="{StaticResource Cp.SettingStack}">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <WrapPanel Margin="0,0,0,2">
                     <Button Style="{StaticResource Cp.ListLink}" Content="{loc:T cp.showAll}" Command="{Binding ShowAllCommand}"/>
                     <Button Style="{StaticResource Cp.ListLink}" Content="{loc:T cp.hideAll}" Command="{Binding HideAllCommand}"/>
                     <Button Style="{StaticResource Cp.ListLink}" Content="{loc:T cp.resetOrder}" Command="{Binding ResetOrderCommand}"
                             Visibility="{Binding CanResetOrder, Converter={StaticResource Cp.BoolToVis}}"
                             ToolTip="{loc:T cp.backToTheOrder}"/>
-                </StackPanel>
+                </WrapPanel>
                 <ItemsControl ItemsSource="{Binding VisibleItems}" cp:ReorderListDrag.IsEnabled="True" cp:ReorderListDrag.HandlesKeys="True" Focusable="False"
                               ItemTemplate="{StaticResource Cp.ReorderRow}"/>
                 <TextBlock x:Name="HiddenTitle" Text="{loc:T cp.hidden}" Style="{StaticResource Cp.Eyebrow}" Margin="0,10,0,6"/>
@@ -2009,7 +2025,7 @@
         <Border x:Name="Card" Style="{StaticResource Cp.Card}">
             <StackPanel>
                 <ToggleButton x:Name="Header" Style="{StaticResource Cp.SectionHeader}" Margin="-8,6,-8,0"
-                              AutomationProperties.Name="{Binding Title}"
+                              AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Tip}"
                               IsChecked="{Binding IsCollapsed, Mode=TwoWay}">
                     <DockPanel>
                         <Path x:Name="Chevron" DockPanel.Dock="Right" Style="{StaticResource Cp.SectionChevron}"/>
@@ -2033,7 +2049,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border x:Name="Band" Margin="-10,0" Padding="10,0" CornerRadius="6"
-                                    Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                                    Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                    ToolTip="{Binding Tip}">
                                 <ContentPresenter Content="{Binding}"/>
                             </Border>
                             <DataTemplate.Triggers>

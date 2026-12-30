@@ -6,8 +6,6 @@ namespace IRacingOverlay.App.ControlPanel;
 public sealed record WidgetPreset(string Id, IReadOnlyList<string> Widgets)
 {
     public string Name => Loc.T($"preset.{Id}.name");
-
-    public string Description => Loc.T($"preset.{Id}.description");
 }
 
 /// <summary>

@@ -9,7 +9,7 @@ namespace IRacingOverlay.App.About;
 /// </summary>
 public sealed record UpdateNotice(
     string Title,
-    string Subtitle,
+    string? Subtitle,
     string? Heading,
     IReadOnlyList<string> Items,
     string? More,
@@ -20,19 +20,19 @@ public sealed record UpdateNotice(
     public static UpdateNotice For(string version, ChangelogEntry? entry)
     {
         var title = Loc.F("updated.title", version);
-        var released = entry?.Date is { } date ? Loc.F("updated.released", date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)) : "";
+        var released = entry?.Date is { } date ? Loc.F("updated.released", date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)) : null;
         var sections = entry?.Sections ?? [];
         var teaser = sections.FirstOrDefault(section => !section.IsWarning) ?? sections.FirstOrDefault();
         if (teaser is null)
         {
-            return new UpdateNotice(title, released + Loc.T("updated.detailsInWhatsNew"), null, [], null, false);
+            return new UpdateNotice(title, released, null, [], null, false);
         }
 
         var items = teaser.Items.Take(MaxItems).Select(item => item.Text).ToList();
         var remaining = entry!.ItemCount - items.Count;
         return new UpdateNotice(
             title,
-            released + Loc.T("updated.heresWhatsNew"),
+            released,
             teaser.Title.Length > 0 ? teaser.DisplayTitle.ToUpperInvariant() : Loc.T("updated.changes"),
             items,
             remaining > 0 ? Loc.Plural("updated.more", remaining) : null,

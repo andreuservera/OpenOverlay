@@ -94,7 +94,7 @@ public sealed partial class ControlPanelViewModel
             foreach (var page in NavItems)
             {
                 var heading = page.IsFooter ? Loc.T("nav.help.title") : page.Section.HasHeading ? Capitalize(page.Section.Heading) : Loc.T("nav.page");
-                pages.Add(new SearchEntry(page, 0, null, null, page.Title, heading, page.Blurb, [page.Title, page.Blurb]));
+                pages.Add(new SearchEntry(page, 0, null, null, page.Title, heading, page.Blurb, [page.Title, page.Blurb ?? ""]));
 
                 var tabs = page.HasTabs ? Enumerable.Range(0, page.Tabs.Count) : [0];
                 foreach (var index in tabs)
@@ -136,8 +136,8 @@ public sealed partial class ControlPanelViewModel
                 HotkeySetting hotkey => [hotkey.Display],
                 _ => [],
             };
-            yield return new SearchEntry(page, tab, group.Title, item.Label, item.Label, path, item.Hint,
-                [item.Label, item.Hint ?? "", .. choices]);
+            yield return new SearchEntry(page, tab, group.Title, item.Label, item.Label, path, item.Hint ?? item.Tip,
+                [item.Label, item.Hint ?? "", item.Tip ?? "", .. choices]);
 
             // What sits inside a list (a column, a flag) is found by its own name, and leads to the list.
             IEnumerable<ChipSetting> inner = item switch

@@ -96,7 +96,7 @@ public static class WidgetSettings
     // ===== Driver tables =====
 
     private static SettingsGroup StandingsContent(WidgetSettingsContext context) => new SettingsGroup(
-        Content, Loc.T("ws.theColumnsAndThe"))
+        Content)
         .With(
             ColumnList(context.Standings, context),
             new ToggleSetting(
@@ -110,22 +110,25 @@ public static class WidgetSettings
                 }),
             new ToggleSetting(
                 Loc.T("ws.sofPerClass"),
-                Loc.T("ws.strengthOfFieldThe"),
+                null,
                 context.Standings.ShowClassSof,
                 value =>
                 {
                     context.Standings.ShowClassSof = value;
                     context.Persist(() => DriverTableOptionsStore.SaveClassSof(DriverTable.Standings, value));
-                }),
+                })
+            {
+                Tip = Loc.T("ws.strengthOfFieldThe"),
+            },
             InfoBar(context.Standings, context));
 
     private static SettingsGroup RelativeContent(WidgetSettingsContext context) => new SettingsGroup(
-        Content, Loc.T("ws.theColumnsAndThe"))
+        Content)
         .With(ColumnList(context.Relative, context), InfoBar(context.Relative, context));
 
     private static ReorderListSetting ColumnList(DriverTableOptions options, WidgetSettingsContext context) => new(
         Loc.T("ws.columns"),
-        Loc.T("ws.dragARowBy"),
+        null,
         options.ColumnOrder.Select(column => column == DriverTableColumn.IRating
             ? new ReorderListItem(
                 column,
@@ -169,28 +172,34 @@ public static class WidgetSettings
         .With(
             new NumberSetting(
                 Loc.T("ws.driversAroundMe"),
-                Loc.T("ws.rowsKeptAroundYour"),
+                null,
                 context.Standings.FocusSize,
                 DriverTableOptions.MinFocusSize,
                 60,
                 1,
                 "0",
                 null,
-                value => SetFocusSize(context.Standings, value, context)),
+                value => SetFocusSize(context.Standings, value, context))
+            {
+                Tip = Loc.T("ws.rowsKeptAroundYour"),
+            },
             new ToggleSetting(
                 Loc.T("ws.splitByClass"),
-                Loc.T("ws.inMulticlassRacesOne"),
+                null,
                 context.Standings.ShowMulticlass,
                 value =>
                 {
                     context.Standings.ShowMulticlass = value;
                     context.Persist(() => DriverTableOptionsStore.SaveMulticlass(DriverTable.Standings, value));
-                }));
+                })
+            {
+                Tip = Loc.T("ws.inMulticlassRacesOne"),
+            });
 
     private static SettingsGroup RelativeBehavior(WidgetSettingsContext context) => new SettingsGroup(Behavior)
         .With(new NumberSetting(
             Loc.T("ws.driversEachSide"),
-            Loc.T("ws.carsShownAheadOf"),
+            null,
             context.Relative.FocusSize,
             DriverTableOptions.MinFocusSize,
             30,
@@ -205,14 +214,17 @@ public static class WidgetSettings
     // In the enum's order, so the index is the value.
     private static ChoiceSetting NameFormatChoice(DriverTableOptions options, WidgetSettingsContext context) => new(
         Loc.T("ws.driverNames"),
-        Loc.T("ws.driverNamesHint"),
+        null,
         [Loc.T("ws.nameAuto"), Loc.T("ws.nameFull"), Loc.T("ws.nameInitialSurname"), Loc.T("ws.nameSurname"), Loc.T("ws.nameCode")],
         (int)options.NameFormat,
         index =>
         {
             options.NameFormat = (DriverNameFormat)index;
             context.Persist(() => DriverTableOptionsStore.SaveNameFormat(options.Table, options.NameFormat));
-        });
+        })
+    {
+        Tip = Loc.T("ws.driverNamesHint"),
+    };
 
     private static ToggleSetting UppercaseSurnameToggle(DriverTableOptions options, WidgetSettingsContext context) => new(
         Loc.T("ws.uppercaseSurname"),
@@ -241,15 +253,15 @@ public static class WidgetSettings
         Loc.T("ws.dragInfoIntoA"),
         Enum.GetValues<TableInfoElement>().Select(element => element switch
         {
-            TableInfoElement.SessionType => new InfoChip(element, Loc.T("ws.session"), Loc.T("ws.practiceQualifyingOrRace")),
+            TableInfoElement.SessionType => new InfoChip(element, Loc.T("ws.session")),
             TableInfoElement.Sof => new InfoChip(element, "SOF", Loc.T("ws.strengthOfFieldThe2")),
             TableInfoElement.SessionLaps => new InfoChip(element, Loc.T("ws.laps"), Loc.T("ws.lapsDoneAndLaps")),
             TableInfoElement.SessionTime => new InfoChip(element, Loc.T("ws.time"), Loc.T("ws.sessionTimeRunAnd")),
-            TableInfoElement.BrakeBias => new InfoChip(element, Loc.T("ws.brakeBias"), Loc.T("ws.yourCarSBrake")),
-            TableInfoElement.AirTemp => new InfoChip(element, Loc.T("ws.airTemp"), Loc.T("ws.airTemperature")),
-            TableInfoElement.TrackTemp => new InfoChip(element, Loc.T("ws.trackTemp"), Loc.T("ws.trackSurfaceTemperature")),
+            TableInfoElement.BrakeBias => new InfoChip(element, Loc.T("ws.brakeBias")),
+            TableInfoElement.AirTemp => new InfoChip(element, Loc.T("ws.airTemp")),
+            TableInfoElement.TrackTemp => new InfoChip(element, Loc.T("ws.trackTemp")),
             TableInfoElement.Incidents => new InfoChip(element, Loc.T("ws.incidents"), Loc.T("ws.yourIncidentCountAnd")),
-            _ => new InfoChip(element, Loc.T("ws.humidity"), Loc.T("ws.relativeHumidity")),
+            _ => new InfoChip(element, Loc.T("ws.humidity")),
         }).ToList(),
         options.IsShown,
         options.SlotOf,
@@ -279,7 +291,7 @@ public static class WidgetSettings
     private static SettingsGroup FuelCalculatorBlocks(WidgetSettingsContext context)
     {
         var options = context.FuelCalculator;
-        return new SettingsGroup(Content, Loc.T("ws.theBlocksItShows"))
+        return new SettingsGroup(Content)
             .With(
                 new ChipGroupSetting(
                     Loc.T("ws.headline"),
@@ -305,7 +317,7 @@ public static class WidgetSettings
         var options = context.FuelCalculator;
         return new ReorderListSetting(
             label,
-            Loc.T("ws.dragARowBy"),
+            null,
             order.Select(cell => new ReorderListItem(cell, FuelBlock(FuelCellLabel(cell), options.IsVisible(cell), v => options.SetVisible(cell, v), context))),
             newOrder =>
             {
@@ -336,30 +348,36 @@ public static class WidgetSettings
     private static SettingsGroup FuelCalculatorMath(WidgetSettingsContext context)
     {
         var options = context.FuelCalculator;
-        return new SettingsGroup(Behavior, Loc.T("ws.howTheFuelFigures"))
+        return new SettingsGroup(Behavior)
             .With(
                 new ChoiceSetting(
                     Loc.T("ws.averageOver"),
-                    Loc.T("ws.recentLapsReactFaster"),
+                    null,
                     [Loc.T("ws.wholeSession"), Loc.T("ws.last3Laps"), Loc.T("ws.last5Laps"), Loc.T("ws.last10Laps")],
                     (int)options.AverageSource,
                     index =>
                     {
                         options.AverageSource = (FuelAverageSource)index;
                         context.Persist(() => FuelCalculatorOptionsStore.Save(options));
-                    }),
+                    })
+                {
+                    Tip = Loc.T("ws.recentLapsReactFaster"),
+                },
                 new NumberSetting(
                     Loc.T("ws.safetyMargin"),
-                    Loc.T("ws.scalesWithConsumption"),
+                    null,
                     options.MarginLaps, 0, 20, 0.5, "0.#", Loc.T("ws.laps2"),
                     value =>
                     {
                         options.MarginLaps = value;
                         context.Persist(() => FuelCalculatorOptionsStore.Save(options));
-                    }),
+                    })
+                {
+                    Tip = Loc.T("ws.scalesWithConsumption"),
+                },
                 new NumberSetting(
                     Loc.T("ws.extraReserve"),
-                    Loc.T("ws.aFlatAmountOn"),
+                    null,
                     Units.Volume(options.MarginLiters, Units.Current),
                     0,
                     Units.Current == UnitSystem.Imperial ? 13 : 50,
@@ -371,7 +389,10 @@ public static class WidgetSettings
                         // Stored in litres, like every fuel figure, whatever the display units.
                         options.MarginLiters = Units.VolumeToLiters(value, Units.Current);
                         context.Persist(() => FuelCalculatorOptionsStore.Save(options));
-                    }));
+                    })
+                {
+                    Tip = Loc.T("ws.aFlatAmountOn"),
+                });
     }
 
     // ===== Weather =====
@@ -407,7 +428,7 @@ public static class WidgetSettings
             .With(
                 new ToggleSetting(
                     Loc.T("ws.showLabels"),
-                    Loc.T("ws.captionsSuchAsAir"),
+                    null,
                     options.ShowLabels,
                     value => SaveWeather(() => options.ShowLabels = value, context)),
                 new SegmentedSetting(
@@ -437,13 +458,16 @@ public static class WidgetSettings
             .With(
                 new SliderSetting(
                     Loc.T("ws.windCompassRefresh"),
-                    Loc.T("ws.10HzMovesThe"),
+                    null,
                     options.CompassRefreshHz,
                     WeatherOptions.MinCompassRefreshHz,
                     WeatherOptions.MaxCompassRefreshHz,
                     WeatherOptions.CompassRefreshStepHz,
                     value => SaveWeather(() => options.CompassRefreshHz = (int)value, context),
-                    value => $"{value:0} Hz"));
+                    value => $"{value:0} Hz")
+                {
+                    Tip = Loc.T("ws.10HzMovesThe"),
+                });
     }
 
     private static void SaveWeather(Action change, WidgetSettingsContext context)
@@ -460,7 +484,7 @@ public static class WidgetSettings
         return new SettingsGroup(Content)
             .With(new ReorderListSetting(
                 Loc.T("ws.items"),
-                Loc.T("ws.dragARowBy"),
+                null,
                 options.FieldOrder.Select(field => new ReorderListItem(field, TrackInfoChip(field, options, context))),
                 order =>
                 {
@@ -498,7 +522,7 @@ public static class WidgetSettings
         return new SettingsGroup(Content)
             .With(new ReorderListSetting(
                 Loc.T("ws.items"),
-                Loc.T("ws.dragARowBy"),
+                null,
                 options.ElementOrder.Select(element => new ReorderListItem(element, PedalTraceChip(element, options, context))),
                 order =>
                 {
@@ -533,14 +557,17 @@ public static class WidgetSettings
             .With(
                 new ReorderListSetting(
                     Loc.T("ws.items"),
-                    Loc.T("ws.dragARowBy2"),
+                    null,
                     options.ModuleOrder.Select(module => new ReorderListItem(module, CockpitModuleChip(module, options, context))),
                     order =>
                     {
                         options.ModuleOrder = order.Cast<CockpitModule>().ToList();
                         context.Persist(() => CockpitOptionsStore.Save(options));
                     },
-                    CockpitOptions.DefaultOrder.Cast<Enum>()),
+                    CockpitOptions.DefaultOrder.Cast<Enum>())
+                {
+                    Tip = Loc.T("ws.dragARowBy2"),
+                },
                 new ToggleSetting(Loc.T("ws.shiftLights"), null, options.ShowShiftLights, value =>
                 {
                     options.ShowShiftLights = value;
@@ -562,11 +589,11 @@ public static class WidgetSettings
 
     // ===== Flags =====
 
-    private static (FlagGroup Group, string Label, string Hint)[] FlagGroupLabels =>
+    private static (FlagGroup Group, string Label, string? Tip)[] FlagGroupLabels =>
     [
         (FlagGroup.Track, Loc.T("ws.trackStatus"), Loc.T("ws.theMostSeriousOne")),
-        (FlagGroup.Driver, Loc.T("ws.aimedAtYou"), Loc.T("ws.penaltiesAndWarningsFor")),
-        (FlagGroup.Race, Loc.T("ws.raceProgress"), Loc.T("ws.lapsToGoHalfway")),
+        (FlagGroup.Driver, Loc.T("ws.aimedAtYou"), null),
+        (FlagGroup.Race, Loc.T("ws.raceProgress"), null),
         (FlagGroup.Advisory, Loc.T("ws.advisories"), Loc.T("ws.canStackWithAny")),
     ];
 
@@ -577,11 +604,11 @@ public static class WidgetSettings
             Content,
             Loc.T("ws.whichFlagsCanAppear"));
 
-        foreach (var (flagGroup, label, hint) in FlagGroupLabels)
+        foreach (var (flagGroup, label, tip) in FlagGroupLabels)
         {
             group.Items.Add(new ChipGroupSetting(
                 label,
-                hint,
+                null,
                 FlagCatalog.All
                     .Where(definition => definition.Group == flagGroup)
                     .Select(definition => new ChipSetting(
@@ -589,7 +616,10 @@ public static class WidgetSettings
                         definition.Description,
                         options.IsEnabled(definition.Kind),
                         enabled => SaveFlags(() => options.SetEnabled(definition.Kind, enabled), context)))
-                    .ToList()));
+                    .ToList())
+            {
+                Tip = tip,
+            });
         }
 
         return group;
@@ -613,7 +643,7 @@ public static class WidgetSettings
                     value => SaveFlags(() => options.ShowName = value, context)),
                 new ToggleSetting(
                     Loc.T("ws.eventDescription"),
-                    Loc.T("ws.whatTheFlagAsks"),
+                    null,
                     options.ShowDescription,
                     value => SaveFlags(() => options.ShowDescription = value, context)),
                 new SegmentedSetting(
@@ -637,20 +667,26 @@ public static class WidgetSettings
             .With(
                 new NumberSetting(
                     Loc.T("ws.flagsAtOnce"),
-                    Loc.T("ws.mostImportantFirstAnd"),
+                    null,
                     options.MaxFlags,
                     1,
                     FlagOptions.MaxFlagsLimit,
                     1,
                     "0",
                     null,
-                    value => SaveFlags(() => options.MaxFlags = (int)Math.Round(value), context)),
+                    value => SaveFlags(() => options.MaxFlags = (int)Math.Round(value), context))
+                {
+                    Tip = Loc.T("ws.mostImportantFirstAnd"),
+                },
                 new ChoiceSetting(
                     Loc.T("ws.infoFlagsStayUp"),
-                    Loc.T("ws.greenHalfwayAndLaps"),
+                    null,
                     FlagOptions.HoldChoices.Select(s => s == 0 ? Loc.T("ws.whileActive") : Loc.F("ws.flags.holdSeconds", s)).ToList(),
                     Math.Max(0, FlagOptions.HoldChoices.ToList().IndexOf(options.InfoFlagSeconds)),
-                    index => SaveFlags(() => options.InfoFlagSeconds = FlagOptions.HoldChoices[index], context)));
+                    index => SaveFlags(() => options.InfoFlagSeconds = FlagOptions.HoldChoices[index], context))
+                {
+                    Tip = Loc.T("ws.greenHalfwayAndLaps"),
+                });
     }
 
     private static void SaveFlags(Action change, WidgetSettingsContext context)

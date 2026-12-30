@@ -28,13 +28,6 @@ internal static class Phrases
 
     public static string Advice(PassIssue i) => Advice(i.Kind, i.Amount, i.IsRamp, null, i.NoBraking);
 
-    /// <summary>What went wrong, as a sentence with how often and what it cost.</summary>
-    public static string Problem(string kind, double amount, bool isRamp, int laps, int outOf, double loss, string? english, bool noBraking = false)
-    {
-        var text = MissingAmount(kind, amount, isRamp, english) ? null : TryT(Key("problem", kind, isRamp, noBraking));
-        return text is null ? english ?? kind : string.Format(Inv, text, Whole(amount), laps, outOf, Seconds(loss));
-    }
-
     // Older reports didn't save a mistake's size: say it with their saved English rather than "0 km/h".
     private static bool MissingAmount(string kind, double amount, bool isRamp, string? english) =>
         english is not null && amount <= 0 && !(kind == "InitialBrakeTooSoft" && isRamp);
@@ -118,30 +111,11 @@ internal static class Phrases
         };
     }
 
-    /// <summary>The summary's opening lines, as <see cref="SessionSummaryText.Headline"/> but in the app's language.</summary>
+    /// <summary>The summary's lines, as <see cref="SessionSummaryText.Headline"/> but in the app's language and
+    /// without what the page's tiles already say (best lap, theoretical best, consistency).</summary>
     public static IReadOnlyList<string> Headline(SessionReport r)
     {
         var lines = new List<string>();
-        if (r.BestLapTime is { } best)
-        {
-            lines.Add(F("coaching.summary.bestLap", LapTime(best), r.BestLapNumber, r.CleanLapCount, r.Laps.Count));
-            if (r.TheoreticalBestLapTime is { } tb)
-            {
-                lines.Add(best - tb >= 0.0005
-                    ? F("coaching.summary.theoretical", LapTime(tb), Seconds(best - tb))
-                    : F("coaching.summary.theoreticalSame", LapTime(tb)));
-            }
-        }
-        else
-        {
-            lines.Add(F("coaching.summary.noCleanLap", r.Laps.Count));
-        }
-
-        if (r.AverageGapToBest is { } gap && r.CleanLapSpread is { } spread)
-        {
-            lines.Add(F("coaching.summary.consistency", Seconds(gap), Seconds(spread)));
-        }
-
         if (SessionSummaryText.Costliest(r) is { } costliest)
         {
             lines.Add(F("coaching.summary.costliest", costliest.Name, Seconds(costliest.MedianLoss!.Value)));

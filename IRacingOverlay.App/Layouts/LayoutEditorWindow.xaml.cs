@@ -274,7 +274,7 @@ public partial class LayoutEditorWindow : Window
         var widget = item.Widget;
         List<SettingsGroup> groups =
         [
-            new SettingsGroup(Loc.T("editor.placement"), Loc.T("editor.placement.hint"))
+            new SettingsGroup(Loc.T("editor.placement"))
                 .With(
                 [
                     new SliderSetting(
@@ -288,15 +288,21 @@ public partial class LayoutEditorWindow : Window
                     .. item.Descriptor.HasHeader
                         ? [new ToggleSetting(
                             Loc.T("placement.showHeader"),
-                            Loc.T("placement.showHeader.hint"),
+                            null,
                             widget.ShowsHeader,
-                            value => ApplySetting(() => _model.SetShowHeader(type, value)))]
+                            value => ApplySetting(() => _model.SetShowHeader(type, value)))
+                        {
+                            Tip = Loc.T("placement.showHeader.hint"),
+                        }]
                         : Array.Empty<SettingItem>(),
                     new ToggleSetting(
                         Loc.T("placement.hideOutsideCar"),
-                        Loc.T("placement.hideOutsideCar.hint"),
+                        null,
                         widget.HideOutsideCar,
-                        value => ApplySetting(() => _model.SetHideOutsideCar(type, value))),
+                        value => ApplySetting(() => _model.SetHideOutsideCar(type, value)))
+                    {
+                        Tip = Loc.T("placement.hideOutsideCar.hint"),
+                    },
                 ]),
             .. WidgetSettings.For(type, item.SettingsContext(() => ApplySetting(() => _model.SetConfig(type, item.ReadConfig())))),
         ];

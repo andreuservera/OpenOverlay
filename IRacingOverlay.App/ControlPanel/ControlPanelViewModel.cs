@@ -89,7 +89,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
         // Coaching stands alone under Home: the page is the coach's own view (IRacingOverlay.Coaching.Ui),
         // shown over the settings and preview panes while it is open (MainWindow.xaml).
         NavItems.Add(NavItem.ForPage(
-            CoachingPageKey, "nav.coaching.title", "nav.coaching.blurb",
+            CoachingPageKey, "nav.coaching.title",
             "M4,20 H20 M5,16 L9,11 L13,14 L19,7 M15,7 H19 V11", "#coaching", tagKey: "coaching.beta"));
         // Its texts are in the app's language files ("coaching." keys); the page follows the language.
         IRacingOverlay.Coaching.Ui.CoachingText.Use(Loc.T, Loc.Current);
@@ -116,21 +116,21 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
 
         // Layouts stands alone, without a heading: one page, and the one most people open next.
         NavItems.Add(NavItem.ForPage(
-            LayoutsPageKey, "nav.layouts.title", "nav.layouts.blurb",
+            LayoutsPageKey, "nav.layouts.title",
             "M3,4 H21 V20 H3 Z M3,9 H21 M10,9 V20", "#layouts", isPinned: true));
 
         NavItems.Add(NavItem.ForPage(
-            GeneralPageKey, "nav.general.title", "nav.general.blurb",
+            GeneralPageKey, "nav.general.title",
             "M9.65,4.77 L10.26,2.15 L13.74,2.15 L14.35,4.77 L15.45,5.23 L17.74,3.81 L20.19,6.26 L18.77,8.55 L19.23,9.65 L21.85,10.26 L21.85,13.74 L19.23,14.35 L18.77,15.45 L20.19,17.74 L17.74,20.19 L15.45,18.77 L14.35,19.23 L13.74,21.85 L10.26,21.85 L9.65,19.23 L8.55,18.77 L6.26,20.19 L3.81,17.74 L5.23,15.45 L4.77,14.35 L2.15,13.74 L2.15,10.26 L4.77,9.65 L5.23,8.55 L3.81,6.26 L6.26,3.81 L8.55,5.23 Z M12,8.5 A3.5,3.5 0 1 0 12.01,8.5 Z",
             SettingsGroupTitle, isPinned: true));
 
         NavItems.Add(NavItem.ForPage(
-            HotkeysPageKey, "nav.hotkeys.title", "nav.hotkeys.blurb",
+            HotkeysPageKey, "nav.hotkeys.title",
             "M3,6 H21 V18 H3 Z M7,10 H7.01 M11,10 H11.01 M15,10 H15.01 M7,14 H17",
             SettingsGroupTitle, isPinned: true));
 
         NavItems.Add(NavItem.ForPage(
-            DiagnosticsPageKey, "nav.diagnostics.title", "nav.diagnostics.blurb",
+            DiagnosticsPageKey, "nav.diagnostics.title",
             "M3,12 H7 L9.5,6 L14.5,18 L17,12 H21",
             SettingsGroupTitle, isPinned: true));
 

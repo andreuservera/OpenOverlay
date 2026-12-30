@@ -17,8 +17,8 @@ public sealed class UpdateNoticeTests
             ("Added", ["One", "Two", "Three", "Four", "Five"]),
             ("Fixed", ["Fix", "Another fix"])));
 
-        Assert.Equal("OpenOverlay has been updated to v0.5.0", notice.Title);
-        Assert.Equal("Released 1 Oct 2026. Here's what's new.", notice.Subtitle);
+        Assert.Equal("OpenOverlay v0.5.0", notice.Title);
+        Assert.Equal("Released 1 Oct 2026.", notice.Subtitle);
         Assert.Equal("ADDED", notice.Heading);
         Assert.Equal(["One", "Two", "Three", "Four"], notice.Items);
         Assert.Equal("…and 3 more changes.", notice.More);
@@ -58,12 +58,12 @@ public sealed class UpdateNoticeTests
     {
         var notice = UpdateNotice.For("0.5.0", null);
 
-        Assert.Equal("OpenOverlay has been updated to v0.5.0", notice.Title);
+        Assert.Equal("OpenOverlay v0.5.0", notice.Title);
         Assert.Null(notice.Heading);
         Assert.Empty(notice.Items);
 
         var summaryOnly = UpdateNotice.For("0.5.0", Entry());
-        Assert.Equal("Released 1 Oct 2026. The details are in What's new.", summaryOnly.Subtitle);
+        Assert.Equal("Released 1 Oct 2026.", summaryOnly.Subtitle);
         Assert.Empty(summaryOnly.Items);
     }
 }

@@ -232,7 +232,5 @@ public sealed record CatalogEntry(WidgetDescriptor Descriptor, bool IsAvailable)
 
     public double EntryOpacity => IsAvailable ? 1 : 0.45;
 
-    public string Hint => IsAvailable
-        ? Loc.T("editor.catalog.available")
-        : Loc.T("editor.catalog.taken");
+    public string? Hint => IsAvailable ? null : Loc.T("editor.catalog.taken");
 }
