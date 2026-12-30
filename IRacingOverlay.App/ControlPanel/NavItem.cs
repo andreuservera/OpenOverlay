@@ -137,6 +137,9 @@ public sealed class NavItem : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Blurb)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tabs)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tag)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TagHint)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FoldedTip)));
         };
     }
 
@@ -166,6 +169,19 @@ public sealed class NavItem : INotifyPropertyChanged
     /// widget list grows (Layouts and the settings pages).</summary>
     public bool IsPinned { get; init; }
 
+    /// <summary>Text key of a small tag beside the name ("Beta"), or null for none. The same key with
+    /// ".hint" says what it means.</summary>
+    public string? TagKey { get; init; }
+
+    public bool HasTag => TagKey is not null;
+
+    public string? Tag => TagKey is { } key ? Loc.T(key) : null;
+
+    public string? TagHint => TagKey is { } key ? Loc.T($"{key}.hint") : null;
+
+    /// <summary>The name on hover when the rail is folded to icons, where the tag doesn't fit.</summary>
+    public string FoldedTip => HasTag ? $"{Title} · {Tag}" : Title;
+
     /// <summary>Tabs across the top of the page, or empty for a page without any.</summary>
     public IReadOnlyList<string> Tabs => TabKeys.Select(Loc.T).ToList();
 
@@ -183,8 +199,8 @@ public sealed class NavItem : INotifyPropertyChanged
 
     /// <summary>An application page, its title and blurb given as text keys; an empty
     /// <paramref name="group"/> lists it without a heading.</summary>
-    public static NavItem ForPage(string key, string titleKey, string blurbKey, string iconData, string group, bool isPinned = false) =>
-        new(key, titleKey, blurbKey, iconData, group, widget: null) { IsPinned = isPinned };
+    public static NavItem ForPage(string key, string titleKey, string blurbKey, string iconData, string group, bool isPinned = false, string? tagKey = null) =>
+        new(key, titleKey, blurbKey, iconData, group, widget: null) { IsPinned = isPinned, TagKey = tagKey };
 
     /// <summary>A page reached from the foot of the rail rather than listed in it.</summary>
     public static NavItem ForFooter(string key, string titleKey, string blurbKey, string iconData, IReadOnlyList<string> tabKeys) =>

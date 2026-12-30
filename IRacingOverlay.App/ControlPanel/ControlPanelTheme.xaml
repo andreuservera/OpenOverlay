@@ -965,6 +965,14 @@
                       IsChecked="{Binding Widget.IsEnabled, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}"
                       ToolTip="{loc:T cp.showThisWidgetOn}"
                       Visibility="{Binding IsWidget, Converter={StaticResource Cp.BoolToVis}}"/>
+
+            <!-- A page's tag ("Beta"), the same pill as beside its title on the page. Pages have no
+                 switch, so it takes that column. -->
+            <Border x:Name="Tag" Grid.Column="3" Padding="7,1,7,2" CornerRadius="9" VerticalAlignment="Center"
+                    Background="{StaticResource Cp.AccentWash}" ToolTip="{Binding TagHint}"
+                    Visibility="{Binding HasTag, Converter={StaticResource Cp.BoolToVis}}">
+                <TextBlock Text="{Binding Tag}" Style="{StaticResource Cp.Hint}" Foreground="{StaticResource Cp.Accent}" FontWeight="SemiBold" Margin="0"/>
+            </Border>
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
@@ -974,9 +982,10 @@
                  keeps its green dot, on the icon's corner. -->
             <DataTrigger Binding="{Binding DataContext.IsRailCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                 <Setter TargetName="Row" Property="Margin" Value="14,0,0,0"/>
-                <Setter TargetName="Row" Property="ToolTip" Value="{Binding Title}"/>
+                <Setter TargetName="Row" Property="ToolTip" Value="{Binding FoldedTip}"/>
                 <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="Switch" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Tag" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="Dot" Property="Grid.Column" Value="0"/>
                 <Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
                 <Setter TargetName="Dot" Property="VerticalAlignment" Value="Top"/>
