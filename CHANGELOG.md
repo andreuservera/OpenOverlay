@@ -2,6 +2,25 @@
 
 All notable changes to OpenOverlay, newest first.
 
+### [0.17.0] - 2026-12-30
+
+#### Added
+- Updates: the app asks before installing a new version instead of doing it silently at the next start, waits while iRacing is running, and Help has a "Check for updates" button.
+
+#### Improved
+- Tires and Cockpit are easier to read: tire wear and temperature are much larger, Cockpit values no longer touch their labels, and a new incident flashes with the points it cost (+1x, +2x, +4x).
+- Control Panel: about 40% less text in every language, nothing is cut off in small windows, and the Track map widget is now called "Cars on track" (your layouts keep it where it was).
+
+#### Changed
+- Relative and Standings: position and car number share one plate, with the class colour as the line between them in multiclass, the iRating is larger, and the license can show its class without the points.
+
+#### Fixed
+- Timed races: the lap count and the fuel calculator no longer add a lap after the clock runs out, and the lap count is right on the grid, before the green flag.
+- Relative and Standings: names with accents read correctly again, cars iRacing doesn't send keep their place, Standings gaps are right in big multiclass fields, and the iRating estimate counts drivers who left early.
+- Weather: shows how hard it is raining instead of a chance of rain that was always 0% or 100%.
+
+---
+
 ### [0.16.2] - 2026-11-29
 
 #### Changed
