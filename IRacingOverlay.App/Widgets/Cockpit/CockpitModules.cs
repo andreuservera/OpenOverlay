@@ -69,9 +69,9 @@ internal static class CockpitModules
 
     private static readonly Dictionary<CockpitModule, CockpitModuleSpec> Specs = new CockpitModuleSpec[]
     {
-        new(CockpitModule.Gear, _ => Loc.T("cockpit.label.gear"), IsLarge: true, Width: 58, FullSize: 54,
+        new(CockpitModule.Gear, _ => Loc.T("cockpit.label.gear"), IsLarge: true, Width: 58, FullSize: 56,
             state => new CockpitReading(state.Gear, state.ShiftBlink ? CockpitTone.Critical : CockpitTone.Normal), Centered: true),
-        new(CockpitModule.Speed, units => Units.SpeedUnit(units).ToUpperInvariant(), IsLarge: true, Width: 86, FullSize: 38,
+        new(CockpitModule.Speed, units => Units.SpeedUnit(units).ToUpperInvariant(), IsLarge: true, Width: 86, FullSize: 42,
             state => new CockpitReading(state.SpeedKph > 0 ? Whole(Units.Speed(state.SpeedKph, state.UnitSystem)) : "—")),
         new(CockpitModule.Rpm, _ => "RPM", IsLarge: false, Width: 74, FullSize: SmallFullSize,
             state => new CockpitReading(state.Rpm > 0 ? Whole(state.Rpm) : "—"), AloneWidth: 102),
@@ -86,7 +86,7 @@ internal static class CockpitModules
                 state.FuelPct is < LowFuelFraction ? CockpitTone.Warning : CockpitTone.Normal,
                 Gauge: state.FuelPct), AloneWidth: 92),
         new(CockpitModule.Inputs, _ => Loc.T("cockpit.label.inputs"), IsLarge: false, Width: 66, FullSize: SmallFullSize,
-            state => new CockpitReading("", Bars: [new(state.Throttle, CockpitTone.Positive), new(state.Brake, CockpitTone.Negative)])),
+            state => new CockpitReading("", Bars: [new(state.Throttle, CockpitTone.Positive), new(state.Brake, CockpitTone.Critical)])),
         new(CockpitModule.WaterTemp, units => Loc.F("cockpit.label.water", Units.TemperatureUnit(units)), IsLarge: false, Width: 70, FullSize: SmallFullSize,
             state => Temperature(state, state.WaterTempC, WaterWarnCelsius)),
         new(CockpitModule.OilTemp, units => Loc.F("cockpit.label.oil", Units.TemperatureUnit(units)), IsLarge: false, Width: 70, FullSize: SmallFullSize,
