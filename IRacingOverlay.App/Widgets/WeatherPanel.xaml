@@ -12,15 +12,16 @@
          speed, surface and humidity beside the chance) so the strip stays one even height. -->
     <UserControl.Resources>
         <!-- Card caption, top-left, e.g. "TRACK TEMP". -->
-        <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
-            <Setter Property="FontSize" Value="{StaticResource Type.Label}"/>
+        <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource ColumnHeader}">
             <Setter Property="LineHeight" Value="{StaticResource Line.Label}"/>
             <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Visibility" Value="{Binding Options.ShowLabels, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
         </Style>
-        <Style x:Key="Unit" TargetType="TextBlock" BasedOn="{StaticResource UnitLabel}">
-            <Setter Property="VerticalAlignment" Value="Bottom"/>
-            <Setter Property="Margin" Value="3,0,0,3"/>
+        <!-- The unit after a figure, on its baseline (same TextBlock, its own Run). -->
+        <Style x:Key="Unit" TargetType="Run">
+            <Setter Property="FontSize" Value="{StaticResource Type.Label}"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{StaticResource Text.Muted}"/>
         </Style>
         <!-- Each card's number. Steps down a size side by side so the strip stays short. -->
         <Style x:Key="CardValue" TargetType="TextBlock" BasedOn="{StaticResource DisplayValueSmall}">
@@ -35,16 +36,24 @@
         <Style x:Key="CardStack" TargetType="w:SpacedStackPanel">
             <Setter Property="Spacing" Value="5"/>
             <Setter Property="DividerBrush" Value="{StaticResource Surface.Divider}"/>
+            <!-- Room at the ends of the stack only: the hairlines run out to the panel's edges. -->
+            <Setter Property="Margin" Value="0,5"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Options.Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                     <Setter Property="Orientation" Value="Horizontal"/>
+                    <Setter Property="Margin" Value="0"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <!-- A section straight on the panel; the stack draws a hairline between sections, no boxes
              inside the box. -->
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Padding" Value="10,6,10,8"/>
+            <Setter Property="Padding" Value="12,6,12,8"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Options.Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Padding" Value="10,11,10,13"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <!-- A card's contents: top-aligned when stacked; centred side by side, where every card
              takes the height of the tallest one. -->
@@ -108,6 +117,8 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- The dial's ring: the lighter grey of a number plate. -->
+        <SolidColorBrush x:Key="DialRing" Color="#3A424E"/>
         <!-- Line icons beside a value: same muted grey as the weather icon's cloud. -->
         <Style x:Key="Glyph" TargetType="Path">
             <Setter Property="Stretch" Value="Uniform"/>
@@ -116,7 +127,7 @@
         </Style>
     </UserControl.Resources>
 
-    <ov:WidgetFrame Padding="5" Title="{loc:T widget.Weather.name}">
+    <ov:WidgetFrame Title="{loc:T widget.Weather.name}">
     <w:SpacedStackPanel Style="{StaticResource CardStack}">
         <!-- Track temperature: a road in perspective, its lane dashes cut out of the surface. -->
         <Border Style="{StaticResource Card}" ToolTip="{loc:T weather.trackSurfaceTemperature}"
@@ -124,11 +135,14 @@
             <StackPanel Style="{StaticResource CardBody}">
                 <TextBlock Text="{loc:T weather.trackTemp}" Style="{StaticResource Caption}"/>
                 <StackPanel Orientation="Horizontal">
-                    <Path Style="{StaticResource Glyph}" Margin="0,0,8,0"
-                          Width="{Binding Options.IconPixels, ElementName=Root}" Height="{Binding Options.IconPixels, ElementName=Root}"
-                          Data="{StaticResource Icon.Road}"/>
-                    <TextBlock x:Name="TrackTempText" Text="—" Style="{StaticResource CardValue}"/>
-                    <TextBlock x:Name="TrackUnitText" Text="°C" Style="{StaticResource Unit}"/>
+                    <!-- Inset in its box as the weather icons are in theirs, so they weigh the same. -->
+                    <Border Width="{Binding Options.IconPixels, ElementName=Root}" Height="{Binding Options.IconPixels, ElementName=Root}"
+                            Padding="3" Margin="0,0,8,0">
+                        <Path Style="{StaticResource Glyph}" Data="{StaticResource Icon.Road}"/>
+                    </Border>
+                    <TextBlock Style="{StaticResource CardValue}">
+                        <Run x:Name="TrackTempText" Text="—"/><Run x:Name="TrackUnitText" Text=" °C" Style="{StaticResource Unit}"/>
+                    </TextBlock>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -160,11 +174,10 @@
                                    CloudBrush="{StaticResource Text.Secondary}" CloudShadeBrush="{StaticResource Text.Muted}"
                                    RainBrush="{StaticResource State.Info}"
                                    Visibility="{Binding Options.ShowForecast, ElementName=Root, Converter={StaticResource BoolToVis}}"/>
-                    <StackPanel Orientation="Horizontal"
-                                Visibility="{Binding Options.ShowAirTemp, ElementName=Root, Converter={StaticResource BoolToVis}}">
-                        <TextBlock x:Name="AirTempText" Text="—" Style="{StaticResource CardValue}"/>
-                        <TextBlock x:Name="AirUnitText" Text="°C" Style="{StaticResource Unit}"/>
-                    </StackPanel>
+                    <TextBlock Style="{StaticResource CardValue}"
+                               Visibility="{Binding Options.ShowAirTemp, ElementName=Root, Converter={StaticResource BoolToVis}}">
+                        <Run x:Name="AirTempText" Text="—"/><Run x:Name="AirUnitText" Text=" °C" Style="{StaticResource Unit}"/>
+                    </TextBlock>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -185,16 +198,20 @@
                 <TextBlock Grid.ColumnSpan="2" Text="{loc:T weather.rain}" Style="{StaticResource Caption}"/>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" ToolTip="{loc:T weather.rainIntensity}"
                             Visibility="{Binding Options.ShowRainProbability, ElementName=Root, Converter={StaticResource BoolToVis}}">
-                    <w:WeatherIcon Condition="Rain" VerticalAlignment="Center" Margin="0,0,8,0"
+                    <w:WeatherIcon x:Name="RainIcon" Condition="Rain" VerticalAlignment="Center" Margin="0,0,8,0"
                                    Width="{Binding Options.IconPixels, ElementName=Root}" Height="{Binding Options.IconPixels, ElementName=Root}"
                                    CloudBrush="{StaticResource Text.Secondary}" RainBrush="{StaticResource State.Info}"/>
                     <TextBlock x:Name="RainIntensityText" Text="—" Style="{StaticResource CardValue}"/>
                 </StackPanel>
-                <!-- Surface state as a quiet label. -->
+                <!-- Surface state, behind a slanted mark that turns from grey to blue as the track gets wetter. -->
                 <w:SpacedStackPanel Style="{StaticResource RainDetails}">
-                    <TextBlock x:Name="WetnessText" Text="—" Style="{StaticResource FieldLabel}" ToolTip="{loc:T weather.trackSurface}"
-                               FontSize="{StaticResource Type.Label}" LineHeight="{StaticResource Line.Label}"
-                               Visibility="{Binding Options.ShowTrackWetness, ElementName=Root, Converter={StaticResource BoolToVis}}"/>
+                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T weather.trackSurface}"
+                                Visibility="{Binding Options.ShowTrackWetness, ElementName=Root, Converter={StaticResource BoolToVis}}">
+                        <Path x:Name="WetnessMark" Data="M3,0 L7,0 L4,9 L0,9 Z" Fill="{StaticResource Text.Muted}"
+                              VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock x:Name="WetnessText" Text="—" Style="{StaticResource FieldLabel}" Foreground="{StaticResource Text.Secondary}"
+                                   FontSize="{StaticResource Type.Label}" LineHeight="{StaticResource Line.Label}"/>
+                    </StackPanel>
                 </w:SpacedStackPanel>
             </Grid>
         </Border>
@@ -220,8 +237,9 @@
                 <TextBlock Text="{loc:T weather.wind}" Style="{StaticResource WindCaption}"/>
                 <w:WindCompass x:Name="WindDial" Style="{StaticResource WindDialPlacement}"
                                Width="{Binding Options.ArrowPixels, ElementName=Root}" Height="{Binding Options.ArrowPixels, ElementName=Root}"
-                               RingBrush="{StaticResource Surface.Track}" LetterBrush="{StaticResource Text.Muted}"
-                               NorthBrush="{StaticResource State.Negative}" NoseBrush="{StaticResource Text.Primary}"
+                               TextElement.FontFamily="{DynamicResource Theme.LabelFontFamily}"
+                               RingBrush="{StaticResource DialRing}" LetterBrush="{StaticResource Text.Muted}"
+                               NorthBrush="{StaticResource State.Negative}"
                                ArrowBrush="{StaticResource State.Info}" CarBrush="{StaticResource Text.Secondary}"
                                Visibility="{Binding Options.ShowWindArrow, ElementName=Root, Converter={StaticResource BoolToVis}}"/>
                 <StackPanel Orientation="Horizontal" ToolTip="{loc:T weather.windSpeed}" Style="{StaticResource WindSpeedPlacement}"
@@ -229,8 +247,9 @@
                     <Path Style="{StaticResource Glyph}" Fill="{x:Null}" Stroke="{StaticResource Text.Secondary}"
                           StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="20" Height="16" Margin="0,0,7,0"
                           Data="{StaticResource Icon.Wind}"/>
-                    <TextBlock x:Name="WindSpeedText" Text="—" Style="{StaticResource ValueTextLarge}"/>
-                    <TextBlock x:Name="WindUnitText" Text="km/h" Style="{StaticResource Unit}"/>
+                    <TextBlock Style="{StaticResource ValueTextLarge}">
+                        <Run x:Name="WindSpeedText" Text="—"/><Run x:Name="WindUnitText" Text=" km/h" Style="{StaticResource Unit}"/>
+                    </TextBlock>
                 </StackPanel>
             </Grid>
         </Border>

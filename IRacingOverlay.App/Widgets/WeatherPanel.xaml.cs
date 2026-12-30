@@ -44,19 +44,28 @@ public partial class WeatherPanel : UserControl
         var state = _last;
 
         AirTempText.Text = state.AirTempDisplay;
-        AirUnitText.Text = state.TemperatureUnit;
+        AirUnitText.Text = $" {state.TemperatureUnit}";
         TrackTempText.Text = state.TrackTempDisplay;
-        TrackUnitText.Text = state.TemperatureUnit;
+        TrackUnitText.Text = $" {state.TemperatureUnit}";
         WindSpeedText.Text = state.WindSpeedDisplay;
-        WindUnitText.Text = state.WindSpeedUnit;
+        WindUnitText.Text = $" {state.WindSpeedUnit}";
         HumidityText.Text = state.HumidityDisplay;
 
         ForecastIcon.Condition = state.Condition;
         ForecastIcon.ToolTip = state.ConditionDescription;
         RainIntensityText.Text = state.RainIntensityDisplay;
         var rain = state.RainIntensityPct is { } pct ? (int)Math.Round(Math.Clamp(pct, 0, 100)) : (int?)null;
-        RainIntensityText.Foreground = rain is { } level ? RainText[level] : StatePalette.TextMuted;
+        // Dry is the usual state, so it stays quiet: the figure and the drops only take a colour
+        // once there is rain.
+        RainIntensityText.Foreground = rain switch
+        {
+            null => StatePalette.TextMuted,
+            0 => StatePalette.TextPrimary,
+            { } level => RainText[level],
+        };
+        RainIcon.RainBrush = rain > 0 ? StatePalette.Info : StatePalette.TextMuted;
         WetnessText.Text = state.TrackWetnessDisplay;
+        WetnessMark.Fill = state.TrackWetness is >= 1 and <= 7 ? WetnessFill[state.TrackWetness.Value - 1] : StatePalette.TextMuted;
 
         WindDial.ToolTip = state.WindDirectionDescription;
         // A hidden dial isn't animated at all; it snaps into place when it's shown again.
@@ -78,6 +87,10 @@ public partial class WeatherPanel : UserControl
     private static readonly Color RainCertain = Color.FromRgb(0x3D, 0x8B, 0xFF);
 
     private static readonly Brush[] RainText = Enumerable.Range(0, 101).Select(p => Freeze(new SolidColorBrush(RainColor(p / 100.0)))).ToArray();
+
+    // The surface's mark, dry to soaked: from the muted grey to the blue of the raindrops.
+    private static readonly Brush[] WetnessFill = Enumerable.Range(0, 7)
+        .Select(step => Freeze(new SolidColorBrush(Blend(((SolidColorBrush)StatePalette.TextMuted).Color, ((SolidColorBrush)StatePalette.Info).Color, step / 6.0)))).ToArray();
 
     /// <summary>The rain colour for a 0–1 intensity.</summary>
     internal static Color RainColor(double fraction)

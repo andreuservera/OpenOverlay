@@ -9,31 +9,38 @@ namespace IRacingOverlay.App.Widgets;
 
 /// <summary>
 /// Wind dial drawn from the driver's seat: a top-down car sits in the middle with its nose always
-/// up, the N/E/S/W ring turns with the car's heading, and the arrow comes in from the side the wind
-/// blows from and stops just short of the car, so it shows where the wind hits it. Both angles
-/// animate the short way round.
+/// up, the ring turns with the car's heading, broken by its N/E/S/W letters, and the arrow comes in
+/// from the side the wind blows from and stops just short of the car, so it shows where the wind hits
+/// it. The arrow is what the dial is for, so it keeps its size and goes over any letter in its
+/// way. Both angles animate the short way round.
 /// </summary>
 public sealed class WindCompass : FrameworkElement
 {
     private static readonly Duration Turn = new(TimeSpan.FromMilliseconds(350));
     private static readonly IEasingFunction Ease = CreateEase();
     private static readonly (string Letter, double Bearing)[] Cardinals = [("N", 0), ("E", 90), ("S", 180), ("W", 270)];
-    private static readonly ConcurrentDictionary<(string, double, Brush), FormattedText> LetterCache = new();
+    private static readonly ConcurrentDictionary<(string, double, Brush, FontFamily), FormattedText> LetterCache = new();
 
     // The car's length, as a share of the dial.
-    private const double CarLength = 0.34;
+    private const double CarLength = 0.32;
+
+    // A dark edge around the arrow, so it stands clear of a letter it covers.
+    private static readonly Pen ArrowEdge = CreateArrowEdge();
+
+    // Half the height of a capital in Barlow, in ems.
+    private const double HalfCap = 0.35;
 
     public static readonly DependencyProperty WindAngleProperty = Register(nameof(WindAngle), 0.0);
     public static readonly DependencyProperty CompassAngleProperty = Register(nameof(CompassAngle), 0.0);
     public static readonly DependencyProperty RingBrushProperty = Register<Brush>(nameof(RingBrush), Brushes.DimGray);
     public static readonly DependencyProperty LetterBrushProperty = Register<Brush>(nameof(LetterBrush), Brushes.Gray);
     public static readonly DependencyProperty NorthBrushProperty = Register<Brush>(nameof(NorthBrush), Brushes.OrangeRed);
-    public static readonly DependencyProperty NoseBrushProperty = Register<Brush>(nameof(NoseBrush), Brushes.White);
     public static readonly DependencyProperty ArrowBrushProperty = Register<Brush>(nameof(ArrowBrush), Brushes.DeepSkyBlue);
     public static readonly DependencyProperty CarBrushProperty = Register<Brush>(nameof(CarBrush), Brushes.LightGray);
 
     private double? _windTarget;
     private double? _compassTarget;
+    private (double Size, Geometry Arcs)? _arcs;
 
     /// <summary>Where the wind comes from, degrees clockwise from the car's nose (animated).</summary>
     public double WindAngle { get => (double)GetValue(WindAngleProperty); set => SetValue(WindAngleProperty, value); }
@@ -46,8 +53,6 @@ public sealed class WindCompass : FrameworkElement
     public Brush LetterBrush { get => (Brush)GetValue(LetterBrushProperty); set => SetValue(LetterBrushProperty, value); }
 
     public Brush NorthBrush { get => (Brush)GetValue(NorthBrushProperty); set => SetValue(NorthBrushProperty, value); }
-
-    public Brush NoseBrush { get => (Brush)GetValue(NoseBrushProperty); set => SetValue(NoseBrushProperty, value); }
 
     public Brush ArrowBrush { get => (Brush)GetValue(ArrowBrushProperty); set => SetValue(ArrowBrushProperty, value); }
 
@@ -97,28 +102,20 @@ public sealed class WindCompass : FrameworkElement
             return;
         }
 
+        // The letters sit on the ring, so it is drawn in by as much as they stand out from it.
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
-        var radius = (size / 2) - 1;
-        var ring = Math.Max(1.5, size * 0.035);
+        var fontSize = Math.Max(8, size * 0.16);
+        var radius = (size / 2) - (fontSize * HalfCap) - 0.5;
+        var ring = new Pen(RingBrush, Math.Max(1.5, size * 0.03));
 
-        dc.DrawEllipse(null, new Pen(RingBrush, ring), center, radius, radius);
-
-        if (_compassTarget is not null)
+        if (_compassTarget is null)
         {
-            DrawCompass(dc, center, radius, size);
+            dc.DrawEllipse(null, ring, center, radius, radius);
         }
-
-        // The car's nose: fixed at the top, so the whole dial reads from the driver's seat.
-        var nose = size * 0.09;
-        var noseGeometry = new StreamGeometry();
-        using (var g = noseGeometry.Open())
+        else
         {
-            g.BeginFigure(new Point(center.X, center.Y - radius + (nose * 1.1)), true, true);
-            g.LineTo(new Point(center.X - (nose * 0.7), center.Y - radius - (nose * 0.15)), true, false);
-            g.LineTo(new Point(center.X + (nose * 0.7), center.Y - radius - (nose * 0.15)), true, false);
+            DrawCompass(dc, center, radius, fontSize, ring);
         }
-
-        dc.DrawGeometry(NoseBrush, null, noseGeometry);
 
         var length = size * CarLength;
         dc.PushTransform(new MatrixTransform(length, 0, 0, length, center.X, center.Y));
@@ -128,41 +125,62 @@ public sealed class WindCompass : FrameworkElement
 
         if (_windTarget is not null)
         {
-            DrawWind(dc, center, radius, size);
+            DrawWind(dc, center, size);
         }
     }
 
-    private void DrawCompass(DrawingContext dc, Point center, double radius, double size)
+    private void DrawCompass(DrawingContext dc, Point center, double radius, double fontSize, Pen ring)
     {
-        var tick = new Pen(LetterBrush, Math.Max(1, size * 0.02));
-        for (var bearing = 45.0; bearing < 360; bearing += 90)
+        if (_arcs?.Size != radius)
         {
-            var angle = CompassAngle + bearing;
-            dc.DrawLine(tick, OnCircle(center, radius - (size * 0.03), angle), OnCircle(center, radius - (size * 0.1), angle));
+            _arcs = (radius, CreateArcs(radius, fontSize));
         }
 
-        var fontSize = Math.Max(7, size * 0.17);
+        dc.PushTransform(new TranslateTransform(center.X, center.Y));
+        dc.PushTransform(new RotateTransform(CompassAngle));
+        dc.DrawGeometry(null, ring, _arcs.Value.Arcs);
+        dc.Pop();
+        dc.Pop();
+
         var family = TextElement.GetFontFamily(this);
         foreach (var (letter, bearing) in Cardinals)
         {
             var brush = letter == "N" ? NorthBrush : LetterBrush;
-            var text = LetterCache.GetOrAdd((letter, fontSize, brush), key => new FormattedText(
+            var text = LetterCache.GetOrAdd((letter, fontSize, brush, family), key => new FormattedText(
                 key.Item1, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface(family, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+                new Typeface(key.Item4, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
                 key.Item2, key.Item3, VisualTreeHelper.GetDpi(this).PixelsPerDip));
-            var at = OnCircle(center, radius - (fontSize * 0.72), CompassAngle + bearing);
-            dc.DrawText(text, new Point(at.X - (text.Width / 2), at.Y - (text.Height / 2)));
+            var at = OnCircle(center, radius, CompassAngle + bearing);
+            dc.DrawText(text, new Point(at.X - (text.Width / 2), at.Y - text.Baseline + (fontSize * HalfCap)));
         }
     }
 
-    private void DrawWind(DrawingContext dc, Point center, double radius, double size)
+    /// <summary>The ring around the origin, open at each cardinal point for its letter.</summary>
+    private static Geometry CreateArcs(double radius, double fontSize)
+    {
+        var gap = ((fontSize * 0.5) + 2) / radius * 180 / Math.PI;
+        var arcs = new StreamGeometry();
+        using (var g = arcs.Open())
+        {
+            foreach (var (_, bearing) in Cardinals)
+            {
+                g.BeginFigure(OnCircle(default, radius, bearing + gap), isFilled: false, isClosed: false);
+                g.ArcTo(OnCircle(default, radius, bearing + 90 - gap), new Size(radius, radius), 0, isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+            }
+        }
+
+        arcs.Freeze();
+        return arcs;
+    }
+
+    private void DrawWind(DrawingContext dc, Point center, double size)
     {
         var from = WindAngle;
 
-        // One broad dart: its notched base just inside the ring on the upwind side, its tip stopping
+        // One broad dart: its notched base on the ring on the upwind side, its tip stopping
         // short of the car's outline there, so it lands on the part of the car the wind hits.
         var tipReach = CarReach(from, size) + (size * 0.03);
-        var baseReach = Math.Max(tipReach + (size * 0.12), radius - (size * 0.04));
+        var baseReach = (size * 0.46) - 1;
         var length = baseReach - tipReach;
         var half = Math.Min(length * 0.5, size * 0.11);
         var tip = OnCircle(center, tipReach, from);
@@ -179,6 +197,7 @@ public sealed class WindCompass : FrameworkElement
             g.LineTo(new Point(back.X - (cos * half), back.Y - (sin * half)), true, true);
         }
 
+        dc.DrawGeometry(null, ArrowEdge, dart);
         dc.DrawGeometry(ArrowBrush, null, dart);
     }
 
@@ -197,6 +216,13 @@ public sealed class WindCompass : FrameworkElement
     {
         var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
         return new Point(center.X + (sin * radius), center.Y - (cos * radius));
+    }
+
+    private static Pen CreateArrowEdge()
+    {
+        var pen = new Pen(new SolidColorBrush(Color.FromRgb(0x0E, 0x11, 0x16)), 3) { LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        return pen;
     }
 
     private static IEasingFunction CreateEase()
