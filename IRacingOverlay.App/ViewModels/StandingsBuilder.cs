@@ -1145,8 +1145,8 @@ internal static class StandingsBuilder
     /// from appearing twice when the player is running near the front. When the window would run off
     /// either end of the field it slides back inside rather than shrinking, so the widget keeps the
     /// same height whether the player is P1, P12 or last. A separator row goes between the two
-    /// blocks whenever there is a block below the podium at all, so the layout doesn't reshuffle the
-    /// moment a car is skipped or stops being skipped.
+    /// blocks only when cars are skipped there; otherwise the order runs straight on from the podium
+    /// and one more car takes the separator's line, which is as tall, so the height still holds.
     ///
     /// Small sessions degrade cleanly by construction: fewer drivers than the window means the whole
     /// field is listed with nothing padded, and a single-entry session is a single row.
@@ -1288,7 +1288,20 @@ internal static class StandingsBuilder
         var start = anchor - (windowSize - 1) / 2;
         start = Math.Clamp(start, pinned, rows.Count - windowSize);
 
-        display.Add(new StandingsSeparatorRow { SkippedCount = start - pinned });
+        // A separator is as tall as a row, so it has to stand for more than one car: with none skipped
+        // there is no break to show, and a single one is better listed than counted. The line goes to
+        // that car, or to the next one down.
+        var skipped = start - pinned;
+        if (skipped > 1)
+        {
+            display.Add(new StandingsSeparatorRow { SkippedCount = skipped });
+        }
+        else
+        {
+            start = pinned;
+            windowSize = Math.Min(windowSize + 1, rows.Count - pinned);
+        }
+
         for (var i = start; i < start + windowSize; i++)
         {
             display.Add(rows[i]);

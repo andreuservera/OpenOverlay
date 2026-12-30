@@ -2758,6 +2758,27 @@ public class StandingsBuilderTests
         Assert.Equal(9, display.OfType<StandingsSeparatorRow>().Single().SkippedCount);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    [InlineData(6, false)] // the block starts at P4
+    [InlineData(7, false)] // at P5: P4 is listed rather than counted
+    [InlineData(8, true)]  // at P6: P4 and P5 are skipped
+    public void BuildFocusedView_BreaksAfterThePodium_OnlyWhenCarsAreSkipped(int playerPosition, bool breaks)
+    {
+        var display = StandingsBuilder.BuildFocusedView(MakeField(30, playerPosition), maxDynamicDrivers: 4);
+
+        Assert.Equal(breaks, display.OfType<StandingsSeparatorRow>().Any());
+        Assert.Equal(9, display.Count);
+        var positions = display.OfType<StandingsRow>().Select(r => r.Position).ToList();
+        Assert.Contains(playerPosition, positions);
+        if (!breaks)
+        {
+            Assert.Equal(Enumerable.Range(1, 9), positions);
+        }
+    }
+
     [Fact]
     public void BuildFocusedView_PlayerInsideTopThree_ShowsNoDriverTwice()
     {
@@ -2765,8 +2786,10 @@ public class StandingsBuilderTests
 
         var positions = display.OfType<StandingsRow>().Select(r => r.Position).ToList();
         Assert.Equal(positions.Distinct(), positions);
-        // The block can't reach above P4, so it simply continues from there.
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], positions);
+        // The block can't reach above P4, so it simply continues from there, with no break: nobody
+        // is skipped. The break's line goes to one more car.
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9], positions);
+        Assert.Empty(display.OfType<StandingsSeparatorRow>());
     }
 
     [Fact]
@@ -2785,7 +2808,7 @@ public class StandingsBuilderTests
         var display = StandingsBuilder.BuildFocusedView(MakeField(6, playerPosition: 5), maxDynamicDrivers: 9);
 
         Assert.Equal([1, 2, 3, 4, 5, 6], display.OfType<StandingsRow>().Select(r => r.Position));
-        Assert.Equal(0, display.OfType<StandingsSeparatorRow>().Single().SkippedCount);
+        Assert.Empty(display.OfType<StandingsSeparatorRow>());
     }
 
     [Fact]
@@ -2809,7 +2832,7 @@ public class StandingsBuilderTests
         // Nobody flagged as the player: still a usable view rather than an empty dynamic block.
         var display = StandingsBuilder.BuildFocusedView(MakeField(30, playerPosition: -1), maxDynamicDrivers: 3);
 
-        Assert.Equal([4, 5, 6, 7], display.OfType<StandingsRow>().Skip(3).Select(r => r.Position));
+        Assert.Equal([4, 5, 6, 7, 8], display.OfType<StandingsRow>().Skip(3).Select(r => r.Position));
     }
 
     [Fact]
@@ -2817,7 +2840,7 @@ public class StandingsBuilderTests
     {
         // The whole point of sliding rather than shrinking the window: no size change as the player
         // moves up and down the order mid-race.
-        var counts = new[] { 1, 4, 15, 29, 30 }
+        var counts = Enumerable.Range(1, 30)
             .Select(pos => StandingsBuilder.BuildFocusedView(MakeField(30, pos), maxDynamicDrivers: 7).Count)
             .Distinct();
 
