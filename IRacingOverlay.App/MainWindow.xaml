@@ -461,6 +461,40 @@
                                 </Border>
                             </Popup>
                         </Grid>
+                        <!-- Help: checks for updates and says how that went; with one downloaded, installs it. -->
+                        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="120,0,0,0" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding IsHelpPage, Converter={StaticResource Cp.BoolToVis}}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Cp.PrimaryButton}" Content="{Binding UpdateButtonText}"
+                                    Command="{Binding UpdateCommand}" Margin="14,0,0,0"
+                                    Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.BoolToVis}}"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Cp.Button}" Content="{Binding UpdateButtonText}"
+                                    Command="{Binding UpdateCommand}" IsEnabled="{Binding CanUpdate}" Margin="14,0,0,0"
+                                    Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.NotBoolToVis}}"/>
+                            <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="UpToDate">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Live}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="Ready">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Accent}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="Failed">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Danger}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding UpdateResult}" Style="{StaticResource Cp.Body}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </DockPanel>
                     </Grid>
                     <!-- Tabs, on a page that has them (Help). -->
                     <ListBox Style="{StaticResource Cp.Segmented}" Margin="52,14,0,0"
@@ -673,10 +707,17 @@
                            Foreground="{StaticResource Cp.TextFaint}" Margin="18,0,0,0"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <!-- The running version, always in the same corner: the first thing a bug report needs. -->
-                <Button Grid.Column="3" Style="{StaticResource Cp.TextButton}" Content="{Binding VersionLabel}"
-                        FontSize="{StaticResource Cp.Size.Micro}"
-                        ToolTip="{Binding VersionToolTip}" Command="{Binding ShowAboutCommand}"
-                        Margin="18,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Cp.TextButton}" Content="{Binding VersionLabel}"
+                            FontSize="{StaticResource Cp.Size.Micro}"
+                            ToolTip="{Binding VersionToolTip}" Command="{Binding ShowAboutCommand}"
+                            Margin="18,0,0,0" VerticalAlignment="Center"/>
+                    <!-- After "Later" the update stays one click away, whatever page is open. -->
+                    <Button Style="{StaticResource Cp.TextButton}" Content="{Binding UpdateButtonText}"
+                            FontSize="{StaticResource Cp.Size.Micro}" Foreground="{StaticResource Cp.Accent}"
+                            Command="{Binding UpdateCommand}" Margin="12,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.BoolToVis}}"/>
+                </StackPanel>
             </Grid>
         </Border>
 

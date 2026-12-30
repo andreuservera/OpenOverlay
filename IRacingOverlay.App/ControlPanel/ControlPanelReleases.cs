@@ -49,11 +49,11 @@ public sealed partial class ControlPanelViewModel
     /// and the page takes the width.</summary>
     public bool ShowsPreviewPlaceholder => !HasPreview && !HasLayoutPreview && !IsHomePage;
 
-    /// <summary>The update check's latest state, pushed by MainWindow once a second.</summary>
+    /// <summary>What the updater is doing, in words (see <see cref="SetUpdateState"/>).</summary>
     public string UpdateStatus
     {
         get => _updateStatus;
-        set
+        private set
         {
             if (_updateStatus == value)
             {
@@ -263,8 +263,7 @@ public sealed partial class ControlPanelViewModel
 
     private static string ChannelHint() => BuildInfo.Channel switch
     {
-        UpdateChannel.Stable => Loc.T("help.checksAtEveryStart"),
-        UpdateChannel.Preview => Loc.T("help.updatesInstallAutomatically"),
+        UpdateChannel.Stable or UpdateChannel.Preview => Loc.T("help.checksRegularly"),
         _ => Loc.T("help.noAutomaticUpdatesUse"),
     };
 

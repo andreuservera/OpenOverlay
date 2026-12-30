@@ -225,6 +225,8 @@ public partial class MainWindow : Window
         };
 
         _updates = new UpdateService(() => _connection.IsConnected);
+        _updates.Changed += () => Dispatcher.BeginInvoke(() => _healthGuard.Run(RefreshUpdates));
+        _vm.UpdateRequested += OnUpdateRequested;
 
         _uiTimer.Tick += UiTimer_Tick;
         _uiTimer.Start();
@@ -310,6 +312,7 @@ public partial class MainWindow : Window
             GlobalExceptionHandler.StormRecovery = null;
             ShutdownGuard.Step("update service");
             _updates.Dispose();
+            _updatePrompt?.Close();
             ShutdownGuard.Step("hotkeys");
             _hotkeys?.Dispose();
             ShutdownGuard.Step("tray icon");

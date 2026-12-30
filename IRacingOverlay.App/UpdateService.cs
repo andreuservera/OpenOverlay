@@ -1,7 +1,5 @@
 using System.Globalization;
 using IRacingOverlay.App.Diagnostics;
-using Velopack;
-using Velopack.Sources;
 
 namespace IRacingOverlay.App;
 
@@ -13,49 +11,105 @@ public enum UpdateState
     UpToDate,
     Deferred,
     Downloading,
-    ReadyOnRestart,
+    Ready,
     Failed,
 }
 
+/// <summary>How long <see cref="UpdateService"/> waits for what.</summary>
+internal sealed record UpdateTiming(TimeSpan StartupDelay, TimeSpan RecheckInterval, TimeSpan DeferPoll, IReadOnlyList<TimeSpan> RetryDelays)
+{
+    public static UpdateTiming Default { get; } = new(
+        StartupDelay: TimeSpan.FromSeconds(20),
+        RecheckInterval: TimeSpan.FromHours(4),
+        DeferPoll: TimeSpan.FromSeconds(10),
+        RetryDelays: [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2)]);
+}
+
 /// <summary>
-/// Checks GitHub Releases in the background and downloads a newer version for Velopack to apply on
-/// the next start (its auto-apply-on-startup default), so an update never replaces the overlay
-/// mid-race. Waits until iRacing is closed before downloading: a large download competing with the
-/// sim's netcode is the last thing a driver needs. Failures retry with growing delays, are logged,
-/// and never reach the user — the app works the same whether or not updating does.
+/// Checks GitHub Releases in the background, at start and every few hours, and downloads a newer
+/// version. It never installs one by itself: the control panel asks first, and
+/// <see cref="TryInstallOnExit"/> runs on the user's say-so. Waits until iRacing is closed before
+/// downloading: a large download competing with the sim's netcode is the last thing a driver needs.
+/// Failures retry with growing delays and are logged; the app works the same whether or not
+/// updating does.
 /// </summary>
 internal sealed class UpdateService : IDisposable
 {
-    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(15);
-    private static readonly TimeSpan DeferPoll = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan[] RetryDelays = [TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2)];
 
     private readonly Func<bool> _sessionLive;
+    private readonly Func<IUpdateBackend> _createBackend;
+    private readonly UpdateTiming _timing;
     private readonly CancellationTokenSource _cts = new();
+    private readonly SemaphoreSlim _checkRequested = new(0);
     private Task? _task;
-    private volatile UpdateState _state = UpdateState.NotStarted;
-    private volatile DetailText _detail = new("update.notChecked", []);
+    private volatile IUpdateBackend? _backend;
+    private volatile Status _status = new(UpdateState.NotStarted, null, "update.notChecked", []);
     private volatile string? _lastErrorRef;
     private int _failures;
 
     /// <param name="sessionLive">True while iRacing is in a session. Called from a background thread.</param>
-    public UpdateService(Func<bool> sessionLive) => _sessionLive = sessionLive;
+    public UpdateService(Func<bool> sessionLive, Func<IUpdateBackend>? createBackend = null, UpdateTiming? timing = null)
+    {
+        _sessionLive = sessionLive;
+        _createBackend = createBackend ?? (() => new VelopackBackend());
+        _timing = timing ?? UpdateTiming.Default;
+    }
 
-    public UpdateState State => _state;
+    /// <summary>The state changed. Raised on a background thread.</summary>
+    public event Action? Changed;
+
+    public UpdateState State => _status.State;
+
+    /// <summary>The downloaded version waiting for the user, in <see cref="UpdateState.Ready"/> only.</summary>
+    public string? ReadyVersion => _status.ReadyVersion;
 
     /// <summary>What the updater is doing, in English: health and diagnostics read this.</summary>
-    public string Detail => string.Format(CultureInfo.InvariantCulture, Loc.English(_detail.Key), _detail.Args);
+    public string Detail => _status.Text((key, args) => string.Format(CultureInfo.InvariantCulture, Loc.English(key), args));
 
-    /// <summary><see cref="Detail"/> in the current language, for the About page.</summary>
-    public string DisplayDetail => Loc.F(_detail.Key, _detail.Args);
+    /// <summary><see cref="Detail"/> in the current language, for the control panel.</summary>
+    public string DisplayDetail => _status.Text(Loc.F);
 
     public int Failures => Volatile.Read(ref _failures);
 
     public string? LastErrorRef => _lastErrorRef;
 
     public void Start() => _task ??= Task.Run(() => RunAsync(_cts.Token));
+
+    /// <summary>Checks now instead of at the next scheduled time. Does nothing while a check or a
+    /// download is already under way. Called from the UI thread.</summary>
+    public void RequestCheck()
+    {
+        if (State is not (UpdateState.Checking or UpdateState.Deferred or UpdateState.Downloading) && _checkRequested.CurrentCount == 0)
+        {
+            _checkRequested.Release();
+        }
+    }
+
+    /// <summary>Has the downloaded version installed and the app reopened once this process exits;
+    /// the caller then exits. False when that could not be arranged, and the app should stay open.</summary>
+    public bool TryInstallOnExit()
+    {
+        try
+        {
+            if (_backend?.InstallOnExit() == true)
+            {
+                AppLog.Info("Updates", "Installing the update once the app has closed");
+                return true;
+            }
+
+            _lastErrorRef = AppLog.Warn("Updates", "No downloaded update to install")?.Ref ?? _lastErrorRef;
+        }
+        catch (Exception e)
+        {
+            _lastErrorRef = AppLog.Error("Updates", "The update could not be started", e)?.Ref ?? _lastErrorRef;
+        }
+
+        Interlocked.Increment(ref _failures);
+        Set(UpdateState.Failed, "update.installFailed");
+        return false;
+    }
 
     public void Dispose()
     {
@@ -74,42 +128,53 @@ internal sealed class UpdateService : IDisposable
     {
         try
         {
-            await Task.Delay(StartupDelay, token);
-            var manager = new UpdateManager(new GithubSource(App.GitHubRepoUrl, accessToken: null, prerelease: false));
-            if (!manager.IsInstalled)
+            await _checkRequested.WaitAsync(_timing.StartupDelay, token);
+            var backend = _createBackend();
+            _backend = backend;
+            if (!backend.IsInstalled)
             {
                 Set(UpdateState.NotInstalled, "update.devBuild");
                 return;
             }
 
-            if (manager.UpdatePendingRestart is { } pending)
+            var failedInARow = 0;
+            while (true)
             {
-                Set(UpdateState.ReadyOnRestart, "update.installsOnRestart", pending.Version);
-                return;
-            }
-
-            for (var attempt = 0; ; attempt++)
-            {
+                var wait = _timing.RecheckInterval;
                 try
                 {
-                    await CheckAndDownloadAsync(manager, token);
-                    return;
+                    await CheckAndDownloadAsync(backend, token);
+                    failedInARow = 0;
                 }
                 catch (Exception e) when (!token.IsCancellationRequested)
                 {
                     Interlocked.Increment(ref _failures);
-                    if (attempt >= RetryDelays.Length)
+                    _lastErrorRef = AppLog.Warn("Updates", "Update check failed; will retry", e)?.Ref ?? _lastErrorRef;
+                    var retriesSoon = failedInARow < _timing.RetryDelays.Count;
+                    if (retriesSoon)
                     {
-                        // What failed, in the exception's words, is in the log entry the ref points to; the
-                        // status line says only what it means and what happens next.
-                        Set(UpdateState.Failed, "update.failedNextLaunch");
-                        _lastErrorRef = AppLog.Warn("Updates", "Update check failed; giving up until next launch", e)?.Ref ?? _lastErrorRef;
-                        return;
+                        wait = _timing.RetryDelays[failedInARow++];
                     }
 
-                    Set(UpdateState.Failed, "update.failedRetry", RetryDelays[attempt].TotalMinutes);
-                    _lastErrorRef = AppLog.Warn("Updates", "Update check failed; will retry", e)?.Ref ?? _lastErrorRef;
-                    await Task.Delay(RetryDelays[attempt], token);
+                    // What failed, in the exception's words, is in the log entry the ref points to; the
+                    // status line says only what it means and what happens next.
+                    if (backend.DownloadedVersion is { } downloaded)
+                    {
+                        SetReady(downloaded);
+                    }
+                    else if (retriesSoon)
+                    {
+                        Set(UpdateState.Failed, "update.failedRetry", wait.TotalMinutes);
+                    }
+                    else
+                    {
+                        Set(UpdateState.Failed, "update.failedLater");
+                    }
+                }
+
+                if (await _checkRequested.WaitAsync(wait, token))
+                {
+                    failedInARow = 0;
                 }
             }
         }
@@ -120,50 +185,68 @@ internal sealed class UpdateService : IDisposable
         catch (Exception e)
         {
             Interlocked.Increment(ref _failures);
-            Set(UpdateState.Failed, "update.stopped");
             _lastErrorRef = AppLog.Error("Updates", "Update service stopped", e)?.Ref ?? _lastErrorRef;
+            Set(UpdateState.Failed, "update.stopped");
         }
     }
 
-    private async Task CheckAndDownloadAsync(UpdateManager manager, CancellationToken token)
+    private async Task CheckAndDownloadAsync(IUpdateBackend backend, CancellationToken token)
     {
-        Set(UpdateState.Checking, "update.checking");
-        var update = await manager.CheckForUpdatesAsync().WaitAsync(CheckTimeout, token);
-        if (update is null)
+        // A version already waiting for the user stays on offer while a newer one is looked for.
+        if (State != UpdateState.Ready)
+        {
+            Set(UpdateState.Checking, "update.checking");
+        }
+
+        var version = await backend.CheckAsync().WaitAsync(CheckTimeout, token);
+        if (version is null)
         {
             Set(UpdateState.UpToDate, "update.upToDate", AppInfo.Version);
             AppLog.Info("Updates", "Up to date");
             return;
         }
 
-        var version = update.TargetFullRelease.Version.ToString();
-        while (_sessionLive())
+        // Downloaded earlier: in a previous run, or before the last check.
+        if (version == backend.DownloadedVersion)
         {
-            if (_state != UpdateState.Deferred)
-            {
-                AppLog.Info("Updates", "Update download deferred until iRacing is closed", Version(version));
-            }
+            SetReady(version);
+            return;
+        }
 
+        if (_sessionLive())
+        {
+            AppLog.Info("Updates", "Update download deferred until iRacing is closed", Version(version));
             Set(UpdateState.Deferred, "update.deferred", version);
-            await Task.Delay(DeferPoll, token);
+            do
+            {
+                await Task.Delay(_timing.DeferPoll, token);
+            }
+            while (_sessionLive());
         }
 
         Set(UpdateState.Downloading, "update.downloading", version);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(DownloadTimeout);
-        await manager.DownloadUpdatesAsync(update, null, timeout.Token);
-        Set(UpdateState.ReadyOnRestart, "update.installsOnRestart", version);
-        AppLog.Info("Updates", "Update downloaded; it is applied on the next start", Version(version));
+        await backend.DownloadAsync(timeout.Token);
+        AppLog.Info("Updates", "Update downloaded; waiting for the user to install it", Version(version));
+        SetReady(version);
     }
 
-    private void Set(UpdateState state, string detailKey, params object?[] args)
+    private void SetReady(string version) => Set(new Status(UpdateState.Ready, version, "update.ready", [version]));
+
+    private void Set(UpdateState state, string detailKey, params object?[] args) => Set(new Status(state, null, detailKey, args));
+
+    private void Set(Status status)
     {
-        _state = state;
-        _detail = new DetailText(detailKey, args);
+        _status = status;
+        Changed?.Invoke();
     }
 
-    /// <summary>What the updater is doing, as a text key and what fills it in.</summary>
-    private sealed record DetailText(string Key, object?[] Args);
+    /// <summary>One snapshot of the updater: replaced whole, so no reader sees half a change.</summary>
+    private sealed record Status(UpdateState State, string? ReadyVersion, string Key, object?[] Args)
+    {
+        public string Text(Func<string, object?[], string> format) => format(Key, Args);
+    }
 
     private static Dictionary<string, string> Version(string version) => new() { ["version"] = version };
 }

@@ -187,6 +187,8 @@ public sealed partial class ControlPanelViewModel
         };
     }
 
+    public bool IsLayoutEditorOpen => _layoutEditor is not null;
+
     /// <summary>Closes the layout editor, asking about unsaved changes. False when the user chose
     /// to keep it open, in which case whatever was closing the application should not go ahead.</summary>
     public bool CloseLayoutEditor()

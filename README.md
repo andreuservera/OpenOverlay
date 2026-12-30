@@ -250,8 +250,8 @@ published app itself is branded OpenOverlay.)
 
 Installers and auto-updates are built with [Velopack](https://velopack.io) (MIT), which packages
 the app into a `Setup.exe`, creates the Desktop/Start Menu shortcuts on install, and lets installed
-copies check GitHub Releases and self-update in the background — see `App.xaml.cs` for the
-update-check code and `IRacingOverlay.App.csproj` for how Velopack hooks into a custom `Main`.
+copies check GitHub Releases in the background and, once the user agrees, update and restart — see
+`UpdateService.cs` for the update-check code and `IRacingOverlay.App.csproj` for how Velopack hooks into a custom `Main`.
 
 **Automatically (recommended):** add the release's entry at the top of
 [CHANGELOG.md](CHANGELOG.md), then push a matching version tag and GitHub Actions
