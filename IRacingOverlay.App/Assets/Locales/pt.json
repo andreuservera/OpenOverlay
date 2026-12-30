@@ -519,6 +519,7 @@
   "ws.dragARowBy2": "Dois itens pequenos seguidos dividem uma coluna.",
   "ws.shiftLights": "Luzes de troca",
   "ws.proximityRadar": "Radar de proximidade",
+  "ws.hideWhenClear": "Ocultar se não houver carros por perto",
   "ws.trackStatus": "Estado da pista",
   "ws.theMostSeriousOne": "A mais grave é mostrada.",
   "ws.aimedAtYou": "Direcionadas a você",

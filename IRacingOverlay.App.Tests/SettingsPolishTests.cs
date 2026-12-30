@@ -121,6 +121,6 @@ public class SettingsPolishTests
     {
         standings = new DriverTableOptions(DriverTable.Standings);
         return new WidgetSettingsContext(standings, new DriverTableOptions(DriverTable.Relative), new FuelCalculatorOptions(),
-            new FlagOptions(), new CockpitOptions(), new WeatherOptions(), new TrackInfoOptions(), new DeltaOptions(), new PedalTraceOptions(), SaveToStores: false);
+            new FlagOptions(), new CockpitOptions(), new WeatherOptions(), new TrackInfoOptions(), new DeltaOptions(), new PedalTraceOptions(), new RadarOptions(), SaveToStores: false);
     }
 }

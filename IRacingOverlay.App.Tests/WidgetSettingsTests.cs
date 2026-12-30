@@ -35,6 +35,7 @@ public sealed class WidgetSettingsTests
     [InlineData(WidgetCatalog.Weather, new[] { "CONTENT", "APPEARANCE", "ADVANCED" })]
     [InlineData(WidgetCatalog.TrackInfo, new[] { "CONTENT" })]
     [InlineData(WidgetCatalog.Delta, new[] { "BEHAVIOR" })]
+    [InlineData(WidgetCatalog.Radar, new[] { "BEHAVIOR" })]
     [InlineData(WidgetCatalog.TireInfo, new string[0])]
     public void For_ReturnsTheWidgetPagesOwnGroups_InPageOrder(string type, string[] titles)
     {
@@ -141,7 +142,8 @@ public sealed class WidgetSettingsTests
             new FuelCalculatorOptions(),
             new DeltaOptions(),
             new PedalTraceOptions(),
-            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
+            new RadarOptions(),
+            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
             _ => { });
         var context = new WidgetSettingsContext(
             targets.Standings,
@@ -153,6 +155,7 @@ public sealed class WidgetSettingsTests
             targets.TrackInfo,
             targets.Delta,
             targets.PedalTrace,
+            targets.Radar,
             SaveToStores: false,
             Changed: () => _changes++);
         return (context, type is null ? null : WidgetConfigCodecs.Create(targets)[type]);

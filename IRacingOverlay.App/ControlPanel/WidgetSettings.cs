@@ -26,6 +26,7 @@ public sealed record WidgetSettingsContext(
     TrackInfoOptions TrackInfo,
     DeltaOptions Delta,
     PedalTraceOptions PedalTrace,
+    RadarOptions Radar,
     bool SaveToStores,
     Action<DriverTable>? TableHeaderChanged = null,
     Action? Changed = null)
@@ -83,6 +84,7 @@ public static class WidgetSettings
         WidgetCatalog.Weather => [WeatherElements(context), WeatherDisplay(context), WeatherAdvanced(context)],
         WidgetCatalog.TrackInfo => [TrackInfoElements(context)],
         WidgetCatalog.Delta => [DeltaReferenceGroup(context)],
+        WidgetCatalog.Radar => [RadarBehavior(context)],
         _ => [],
     };
 
@@ -604,6 +606,19 @@ public static class WidgetSettings
             options.SetVisible(module, isVisible);
             context.Persist(() => CockpitOptionsStore.Save(options));
         });
+
+    // ===== Radar =====
+
+    private static SettingsGroup RadarBehavior(WidgetSettingsContext context)
+    {
+        var options = context.Radar;
+        return new SettingsGroup(Behavior)
+            .With(new ToggleSetting(Loc.T("ws.hideWhenClear"), null, options.HideWhenClear, value =>
+            {
+                options.HideWhenClear = value;
+                context.Persist(() => RadarOptionsStore.Save(options));
+            }));
+    }
 
     // ===== Flags =====
 

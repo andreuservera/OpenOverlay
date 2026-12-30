@@ -36,6 +36,7 @@ public sealed partial class ControlPanelViewModel
         TrackInfoOptions,
         DeltaOptions,
         PedalTraceOptions,
+        RadarOptions,
         SaveToStores: true,
         TableHeaderChanged: table => TableHeaderChanged?.Invoke(table));
 
@@ -152,6 +153,7 @@ public sealed partial class ControlPanelViewModel
         new TrackInfoOptions(),
         new DeltaOptions(),
         new PedalTraceOptions(),
+        new RadarOptions(),
         SaveToStores: false);
 
     /// <summary>POSITION &amp; VISIBILITY as every widget starts, row for row as <see cref="Placement"/>

@@ -519,6 +519,7 @@
   "ws.dragARowBy2": "Two small items in a row share a column.",
   "ws.shiftLights": "Shift lights",
   "ws.proximityRadar": "Proximity radar",
+  "ws.hideWhenClear": "Hide when no car is close",
   "ws.trackStatus": "Track status",
   "ws.theMostSeriousOne": "The most serious one shows.",
   "ws.aimedAtYou": "Aimed at you",

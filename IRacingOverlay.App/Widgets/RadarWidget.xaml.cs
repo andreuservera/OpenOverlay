@@ -12,7 +12,17 @@ public partial class RadarWidget : OverlayWindowBase
         InitializeComponent();
         DataContext = this;
         _panel = (RadarPanel)Scaler.ScalableContent!;
+        _panel.KeepVisible = IsEditMode;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IsEditMode))
+            {
+                _panel.KeepVisible = IsEditMode;
+            }
+        };
     }
+
+    public void SetOptions(RadarOptions options) => _panel.Options = options;
 
     public void UpdateState(RadarState state) => _panel.UpdateState(state);
 }

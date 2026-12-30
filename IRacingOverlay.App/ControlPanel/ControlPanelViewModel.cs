@@ -52,6 +52,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
         WeatherOptionsStore.ApplyTo(WeatherOptions);
         TrackInfoOptionsStore.ApplyTo(TrackInfoOptions);
         PedalTraceOptionsStore.ApplyTo(PedalTraceOptions);
+        RadarOptionsStore.ApplyTo(RadarOptions);
         CockpitOptionsStore.ApplyTo(CockpitOptions);
         _dashboardTheme = DashboardThemeStore.Get();
         _criticalRefreshIndex = CriticalRefreshStore.Get();
@@ -174,6 +175,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
     public TrackInfoOptions TrackInfoOptions { get; } = new();
     public DeltaOptions DeltaOptions { get; } = new();
     public PedalTraceOptions PedalTraceOptions { get; } = new();
+    public RadarOptions RadarOptions { get; } = new();
 
     /// <summary>Which flag the preview is simulating. Preview-only state: never persisted, never
     /// seen by the live widget.</summary>
@@ -576,7 +578,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
         WidgetCatalog.Weather => Configured(new WeatherWidget(), w => w.SetOptions(WeatherOptions)),
         WidgetCatalog.TrackMap => new TrackMapWidget(),
         WidgetCatalog.CircuitMap => new CircuitMapWidget(),
-        WidgetCatalog.Radar => new RadarWidget(),
+        WidgetCatalog.Radar => Configured(new RadarWidget(), w => w.SetOptions(RadarOptions)),
         WidgetCatalog.FuelCalculator => Configured(new FuelCalculatorWidget(), w => w.SetOptions(FuelCalculatorOptions)),
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No factory registered for this widget."),
     };
@@ -594,6 +596,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
             FuelCalculatorOptions,
             DeltaOptions,
             PedalTraceOptions,
+            RadarOptions,
             WidgetConfigPersistence.Stores,
             table => TableHeaderChanged?.Invoke(table)));
 

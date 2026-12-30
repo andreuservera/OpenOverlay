@@ -87,7 +87,7 @@ public class TableInfoPlacementTests
     {
         var options = new DriverTableOptions(DriverTable.Standings);
         var context = new WidgetSettingsContext(options, new DriverTableOptions(DriverTable.Relative), new FuelCalculatorOptions(),
-            new FlagOptions(), new CockpitOptions(), new WeatherOptions(), new TrackInfoOptions(), new DeltaOptions(), new PedalTraceOptions(), SaveToStores: false);
+            new FlagOptions(), new CockpitOptions(), new WeatherOptions(), new TrackInfoOptions(), new DeltaOptions(), new PedalTraceOptions(), new RadarOptions(), SaveToStores: false);
         var infoBar = WidgetSettings.For(WidgetCatalog.Standings, context).SelectMany(group => group.Items).OfType<InfoBarSetting>().Single();
         return (options, infoBar);
     }

@@ -20,7 +20,8 @@ public static class WidgetDefaults
             new FuelCalculatorOptions(),
             new DeltaOptions(),
             new PedalTraceOptions(),
-            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
+            new RadarOptions(),
+            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
             _ => { }));
         return codecs[type].Read();
     }

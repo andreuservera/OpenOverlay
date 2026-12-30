@@ -44,7 +44,8 @@ public sealed record WidgetConfigPersistence(
     Action<TrackInfoOptions> TrackInfo,
     Action<FuelCalculatorOptions> FuelCalculator,
     Action<DeltaOptions> Delta,
-    Action<PedalTraceOptions> PedalTrace)
+    Action<PedalTraceOptions> PedalTrace,
+    Action<RadarOptions> Radar)
 {
     public static WidgetConfigPersistence Stores { get; } = new(
         DriverTableOptionsStore.Save,
@@ -55,7 +56,8 @@ public sealed record WidgetConfigPersistence(
         FuelCalculatorOptionsStore.Save,
         // The Delta reference is deliberately never saved for the individual widget.
         _ => { },
-        PedalTraceOptionsStore.Save);
+        PedalTraceOptionsStore.Save,
+        RadarOptionsStore.Save);
 }
 
 /// <summary>The live options objects the codecs read and write — the same instances the widgets,
@@ -70,6 +72,7 @@ public sealed record WidgetConfigTargets(
     FuelCalculatorOptions FuelCalculator,
     DeltaOptions Delta,
     PedalTraceOptions PedalTrace,
+    RadarOptions Radar,
     WidgetConfigPersistence Persist,
     Action<DriverTable> TableHeaderChanged);
 
@@ -94,7 +97,7 @@ public static class WidgetConfigCodecs
             new TrackInfoConfigCodec(targets.TrackInfo, targets.Persist.TrackInfo),
             new EmptyConfigCodec(WidgetCatalog.TrackMap),
             // new EmptyConfigCodec(WidgetCatalog.CircuitMap), — switched off with its catalog entry
-            new EmptyConfigCodec(WidgetCatalog.Radar),
+            new RadarConfigCodec(targets.Radar, targets.Persist.Radar),
         ];
 
         return codecs.ToDictionary(codec => codec.Type);
@@ -511,6 +514,15 @@ internal sealed class PedalTraceConfigCodec(PedalTraceOptions options, Action<Pe
                 .ToList();
         }
     }
+
+    protected override void OnChanged(JsonObject before, JsonObject after) => persist(options);
+}
+
+internal sealed class RadarConfigCodec(RadarOptions options, Action<RadarOptions> persist) : WidgetConfigCodec(WidgetCatalog.Radar)
+{
+    public override JsonObject Read() => new() { ["hideWhenClear"] = options.HideWhenClear };
+
+    protected override void Assign(JsonObject config) => Set<bool>(config, "hideWhenClear", value => options.HideWhenClear = value);
 
     protected override void OnChanged(JsonObject before, JsonObject after) => persist(options);
 }

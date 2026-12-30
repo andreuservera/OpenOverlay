@@ -207,7 +207,8 @@ public class DriverTableColumnOrderTests
             new FuelCalculatorOptions(),
             new DeltaOptions(),
             new PedalTraceOptions(),
-            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
+            new RadarOptions(),
+            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
             _ => { }))[options.Table == DriverTable.Standings ? WidgetCatalog.Standings : WidgetCatalog.Relative];
 
     [Fact]

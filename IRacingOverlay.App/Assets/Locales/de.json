@@ -519,6 +519,7 @@
   "ws.dragARowBy2": "Zwei kleine Elemente hintereinander teilen sich eine Spalte.",
   "ws.shiftLights": "Schaltlichter",
   "ws.proximityRadar": "Näherungsradar",
+  "ws.hideWhenClear": "Ausblenden, wenn kein Auto in der Nähe ist",
   "ws.trackStatus": "Streckenstatus",
   "ws.theMostSeriousOne": "Die ernsteste wird angezeigt.",
   "ws.aimedAtYou": "An dich gerichtet",

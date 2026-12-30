@@ -393,7 +393,8 @@ public sealed class LayoutFileTests : IDisposable
             new FuelCalculatorOptions(),
             new DeltaOptions(),
             new PedalTraceOptions(),
-            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
+            new RadarOptions(),
+            new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
             _ => { }));
 
     /// <summary>Today no widget has sensitive fields, so the filter is checked with a stand-in that does.</summary>

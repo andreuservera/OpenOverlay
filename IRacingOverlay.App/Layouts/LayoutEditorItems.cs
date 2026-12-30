@@ -155,6 +155,7 @@ public sealed class EditorWidgetItem : INotifyPropertyChanged
         _targets.TrackInfo,
         _targets.Delta,
         _targets.PedalTrace,
+        _targets.Radar,
         SaveToStores: false,
         TableHeaderChanged: null,
         Changed: changed);
@@ -200,7 +201,8 @@ public sealed class EditorWidgetItem : INotifyPropertyChanged
         new FuelCalculatorOptions(),
         new DeltaOptions(),
         new PedalTraceOptions(),
-        new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
+        new RadarOptions(),
+        new WidgetConfigPersistence(_ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }, _ => { }),
         _ => { });
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
