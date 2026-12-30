@@ -94,28 +94,22 @@ public partial class FuelCalculatorPanel : UserControl
         FuelToFinishText.Text = state.ToFinishValueDisplay;
         FuelToFinishUnitText.Text = state.ShowsStopsToFinish ? "" : UnitAfter(state.FuelToFinishValueDisplay, state.VolumeUnit);
 
-        // What to add is an amount with a "+", in the warning amber; "not needed" and "full" stay text.
+        // What to add is an amount with a "+", larger and lighting its plate in the warning amber;
+        // "not needed" and "full" stay text on a grey one.
         RefuelText.Text = state.NeedsRefuel ? $"+{state.RefuelValueDisplay}" : state.RefuelValueDisplay;
         RefuelUnitText.Text = state.RefuelUnitDisplay.Length > 0 ? $" {state.RefuelUnitDisplay}" : "";
+        RefuelText.FontSize = state.NeedsRefuel ? 21 : 17;
         RefuelLine.Foreground = state.NeedsRefuel ? StatePalette.Warning : StatePalette.TextPrimary;
+        RefuelCaption.Foreground = state.NeedsRefuel ? StatePalette.Warning : StatePalette.TextMuted;
+        RefuelPlate.IsLit = state.NeedsRefuel;
 
         // The caption spells out which window the average covers, so the number is never ambiguous.
         AverageLabel.Text = Options.AverageSource.Label();
 
-        var trackWidth = LevelTrack.ActualWidth;
-        LevelFill.Width = trackWidth > 0 ? Math.Clamp(state.LevelPct, 0, 1) * trackWidth : 0;
-        var neededPct = state.CanProjectToFinish && state.TankCapacityLiters > 0
+        Tank.Level = state.LevelPct;
+        Tank.Needed = state.CanProjectToFinish && state.TankCapacityLiters > 0
             ? state.FuelToFinishLiters / state.TankCapacityLiters
             : double.NaN;
-        if (trackWidth > 0 && neededPct is > 0 and <= 1)
-        {
-            NeededMark.Margin = new Thickness(Math.Max(0, neededPct * trackWidth - 1), 0, 0, 0);
-            NeededMark.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            NeededMark.Visibility = Visibility.Collapsed;
-        }
     }
 
     private static string UnitAfter(string value, string volumeUnit) => value == "—" ? "" : $" {volumeUnit}";

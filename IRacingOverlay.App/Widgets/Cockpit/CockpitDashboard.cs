@@ -494,7 +494,7 @@ public sealed class CockpitDashboard : FrameworkElement
     }
 
     /// <summary>A parallelogram leaning right by <paramref name="lean"/> over its height.</summary>
-    private static Geometry Slanted(Rect r, double lean)
+    internal static Geometry Slanted(Rect r, double lean)
     {
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
