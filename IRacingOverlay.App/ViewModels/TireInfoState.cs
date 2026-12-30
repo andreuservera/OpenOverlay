@@ -30,7 +30,8 @@ public sealed class TireCornerInfo
     public string TempMiddleDisplay => FormatTemp(TempMiddle);
     public string TempRightDisplay => FormatTemp(TempRight);
 
-    /// <summary>Remaining tread per zone as a whole percentage, "—" when the car doesn't report wear.
+    /// <summary>Remaining tread per zone as a whole percentage without the
+    /// sign (it would cost the digits a third of their size), "—" when the car doesn't report wear.
     /// iRacing only refreshes these while the car sits in its pit stall, like the carcass temps.</summary>
     public string WearLeftDisplay => FormatWear(WearLeft);
     public string WearMiddleDisplay => FormatWear(WearMiddle);
@@ -54,7 +55,7 @@ public sealed class TireCornerInfo
         c > 0 ? Units.Temperature(c, UnitSystem).ToString("0", CultureInfo.InvariantCulture) + "°" : "—";
 
     private string FormatWear(double fraction) => HasWearData
-        ? (Math.Clamp(fraction, 0, 1) * 100).ToString("0", CultureInfo.InvariantCulture) + "%"
+        ? (Math.Clamp(fraction, 0, 1) * 100).ToString("0", CultureInfo.InvariantCulture)
         : "—";
 
     // Three bands: plenty, getting thin, change them.
