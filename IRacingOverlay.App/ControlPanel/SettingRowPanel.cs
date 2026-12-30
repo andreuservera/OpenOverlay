@@ -21,6 +21,10 @@ public sealed class SettingRowPanel : Panel
 
     private bool _stacked;
 
+    /// <summary>For a list of rows whose labels are the user's own names: every one stacks at the same
+    /// width, long name or short, so their controls stay lined up.</summary>
+    public bool StacksAlike { get; set; }
+
     private UIElement? Label => InternalChildren.Count > 0 ? InternalChildren[0] : null;
 
     private UIElement? Control => InternalChildren.Count > 1 ? InternalChildren[1] : null;
@@ -34,8 +38,10 @@ public sealed class SettingRowPanel : Panel
 
         control.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var controlSize = control.DesiredSize;
+        // A label shorter than the minimum only needs its own width, unless the rows go together.
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         _stacked = !double.IsInfinity(availableSize.Width)
-            && availableSize.Width - controlSize.Width - Gap < MinLabelWidth;
+            && availableSize.Width - controlSize.Width - Gap < (StacksAlike ? MinLabelWidth : Math.Min(MinLabelWidth, label.DesiredSize.Width));
 
         if (!_stacked)
         {

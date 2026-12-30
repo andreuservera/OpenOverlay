@@ -89,8 +89,10 @@ public partial class FuelCalculatorPanel : UserControl
         AverageText.Text = state.AverageDisplay;
         MinText.Text = state.MinDisplay;
         MaxText.Text = state.MaxDisplay;
-        FuelToFinishText.Text = state.FuelToFinishValueDisplay;
-        FuelToFinishUnitText.Text = UnitAfter(state.FuelToFinishValueDisplay, state.VolumeUnit);
+        // More than one stop to go: how many, rather than a total of several tanks.
+        ToFinishCaption.Text = Loc.T(state.ShowsStopsToFinish ? "fuel.stopsToFinish" : "fuel.toFinish");
+        FuelToFinishText.Text = state.ToFinishValueDisplay;
+        FuelToFinishUnitText.Text = state.ShowsStopsToFinish ? "" : UnitAfter(state.FuelToFinishValueDisplay, state.VolumeUnit);
 
         // What to add is an amount with a "+", in the warning amber; "not needed" and "full" stay text.
         RefuelText.Text = state.NeedsRefuel ? $"+{state.RefuelValueDisplay}" : state.RefuelValueDisplay;

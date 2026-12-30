@@ -49,11 +49,11 @@ public sealed partial class ControlPanelViewModel
     /// and the page takes the width.</summary>
     public bool ShowsPreviewPlaceholder => !HasPreview && !HasLayoutPreview && !IsHomePage;
 
-    /// <summary>The update check's latest state, pushed by MainWindow once a second.</summary>
+    /// <summary>What the updater is doing, in words (see <see cref="SetUpdateState"/>).</summary>
     public string UpdateStatus
     {
         get => _updateStatus;
-        set
+        private set
         {
             if (_updateStatus == value)
             {
@@ -76,7 +76,7 @@ public sealed partial class ControlPanelViewModel
     private void AddHelpPage()
     {
         NavItems.Add(NavItem.ForFooter(
-            HelpPageKey, "nav.help.title", "nav.help.blurb",
+            HelpPageKey, "nav.help.title",
             "M12,3 A9,9 0 1 0 12.01,3 Z M12,11 V16.5 M12,7.5 V7.51",
             ["nav.help.tab.whatsNew", "nav.help.tab.changelog", "nav.help.tab.about"]));
     }
@@ -163,10 +163,10 @@ public sealed partial class ControlPanelViewModel
 
     private SettingsGroup ReleaseLinks(ChangelogEntry? entry) => new SettingsGroup(Loc.T("help.more"))
         .With(
-            new ActionSetting(Loc.T("help.fullChangelog"), Loc.T("help.everyReleaseSoFar"), Loc.T("common.open"), () => Navigate(HelpPageKey, ChangelogTab)),
+            new ActionSetting(Loc.T("help.fullChangelog"), null, Loc.T("common.open"), () => Navigate(HelpPageKey, ChangelogTab)),
             entry is not null
-                ? new ActionSetting(Loc.T("help.releasePage"), Loc.F("help.releasePage.hint", entry.Version), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Release(entry.Version)))
-                : new ActionSetting(Loc.T("help.releases"), Loc.T("help.everyReleaseOnGithub"), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Releases)));
+                ? new ActionSetting(Loc.T("help.releasePage"), null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Release(entry.Version)))
+                : new ActionSetting(Loc.T("help.releases"), null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Releases)));
 
     // ===== Changelog =====
 
@@ -175,9 +175,7 @@ public sealed partial class ControlPanelViewModel
         var entries = ReleaseCatalog.Changelog.Entries;
         var releases = new SettingsGroup(
             Loc.T("help.releases2"),
-            entries.Count == 0
-                ? Loc.T("help.noReleaseNotesIn")
-                : Loc.T("help.newestFirstSelectA"));
+            entries.Count == 0 ? Loc.T("help.noReleaseNotesIn") : null);
 
         for (var i = 0; i < entries.Count; i++)
         {
@@ -195,8 +193,8 @@ public sealed partial class ControlPanelViewModel
         [
             releases,
             new SettingsGroup(Loc.T("help.more")).With(
-                new ActionSetting(Loc.T("help.changelogOnGithub"), Loc.T("help.theSameHistoryAs"), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Changelog)),
-                new ActionSetting(Loc.T("help.releases"), Loc.T("help.everyReleaseOnGithub"), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Releases))),
+                new ActionSetting(Loc.T("help.changelogOnGithub"), null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Changelog)),
+                new ActionSetting(Loc.T("help.releases"), null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Releases))),
         ];
     }
 
@@ -213,7 +211,7 @@ public sealed partial class ControlPanelViewModel
         ActionSetting? copy = null;
         copy = new ActionSetting(
             Loc.T("help.versionDetails"),
-            Loc.T("help.forABugReport"),
+            null,
             Loc.T("common.copy"),
             () =>
             {
@@ -236,8 +234,8 @@ public sealed partial class ControlPanelViewModel
                     updateStatusRow,
                     copy),
             new SettingsGroup(Loc.T("help.helpAndCommunity")).With([
-                new ActionSetting("GitHub", Loc.T("help.sourceCodeReleasesAnd"), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Repository)),
-                new ActionSetting(Loc.T("help.documentation"), Loc.T("help.setupFeaturesAndTroubleshooting"), Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Documentation)),
+                new ActionSetting("GitHub", null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Repository)),
+                new ActionSetting(Loc.T("help.documentation"), null, Loc.T("common.open"), () => ProjectLinks.Open(ProjectLinks.Documentation)),
                 new ActionSetting(
                     Loc.T("help.reportAProblem"),
                     Loc.T("help.attachTheReportFrom"),
@@ -245,11 +243,11 @@ public sealed partial class ControlPanelViewModel
                     () => ProjectLinks.Open(ProjectLinks.NewIssue)),
                 .. Discord()]),
             new SettingsGroup(Loc.T("help.supportTools")).With(
-                new ActionSetting(Loc.T("nav.diagnostics.title"), Loc.T("help.reportAndLogsFor"), Loc.T("common.open"), () => Navigate(DiagnosticsPageKey))),
+                new ActionSetting(Loc.T("nav.diagnostics.title"), null, Loc.T("common.open"), () => Navigate(DiagnosticsPageKey))),
             new SettingsGroup(Loc.T("help.license")).With(
                 new ActionSetting(
                     Loc.T("help.mitLicense"),
-                    Loc.T("help.freeToUseChange"),
+                    null,
                     Loc.T("help.view"),
                     () => ProjectLinks.Open(ProjectLinks.License))),
         ];
@@ -258,15 +256,14 @@ public sealed partial class ControlPanelViewModel
     /// <summary>The community link, only once there is one: a button that can't be pressed is a
     /// promise, not an option.</summary>
     private static IEnumerable<SettingItem> Discord() => ProjectLinks.Discord is { } discord
-        ? [new ActionSetting("Discord", Loc.T("help.talkToOtherDrivers"), Loc.T("common.open"), () => ProjectLinks.Open(discord))]
+        ? [new ActionSetting("Discord", null, Loc.T("common.open"), () => ProjectLinks.Open(discord))]
         : [];
 
     private static string? VersionHint() => BuildInfo.Release is { IsPrerelease: true } ? Loc.T("help.aPreviewRelease") : null;
 
     private static string ChannelHint() => BuildInfo.Channel switch
     {
-        UpdateChannel.Stable => Loc.T("help.checksAtEveryStart"),
-        UpdateChannel.Preview => Loc.T("help.updatesInstallAutomatically"),
+        UpdateChannel.Stable or UpdateChannel.Preview => Loc.T("help.checksRegularly"),
         _ => Loc.T("help.noAutomaticUpdatesUse"),
     };
 

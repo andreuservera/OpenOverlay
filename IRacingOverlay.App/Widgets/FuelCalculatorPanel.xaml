@@ -112,7 +112,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="FuelToFinishCell"
                                 Visibility="{Binding Options.ShowFuelToFinish, ElementName=Root, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{loc:T fuel.toFinish}" Style="{StaticResource Caption}"/>
+                        <TextBlock x:Name="ToFinishCaption" Text="{loc:T fuel.toFinish}" Style="{StaticResource Caption}"/>
                         <TextBlock Style="{StaticResource FooterValue}">
                             <Run x:Name="FuelToFinishText" Text="—"/><Run x:Name="FuelToFinishUnitText" Text="" Style="{StaticResource UnitRun}"/>
                         </TextBlock>

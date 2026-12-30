@@ -26,7 +26,7 @@
             <Border x:Name="InputFrame" Visibility="Collapsed" Margin="0,14,0,0" Height="32" Padding="10,0"
                     Background="{StaticResource Cp.Field}" BorderBrush="{StaticResource Cp.Border}"
                     BorderThickness="1" CornerRadius="6">
-                <TextBox x:Name="Input" Style="{StaticResource Cp.TextBox}"
+                <TextBox x:Name="Input" AutomationProperties.Name="{Binding Text, ElementName=Heading}" Style="{StaticResource Cp.TextBox}"
                          FontFamily="{DynamicResource Theme.FontFamily}" MaxLength="60"/>
             </Border>
         </StackPanel>

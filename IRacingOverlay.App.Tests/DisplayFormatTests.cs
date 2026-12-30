@@ -27,7 +27,7 @@ public class DisplayFormatTests
     {
         var corner = Corner(0.92, 0.45, 0.18);
 
-        Assert.Equal(new[] { "92%", "45%", "18%" }, new[] { corner.WearLeftDisplay, corner.WearMiddleDisplay, corner.WearRightDisplay });
+        Assert.Equal(new[] { "92", "45", "18" }, new[] { corner.WearLeftDisplay, corner.WearMiddleDisplay, corner.WearRightDisplay });
         Assert.Equal(new[] { "#3DD68C", "#F5A524", "#F04438" }, new[] { corner.WearLeftColor, corner.WearMiddleColor, corner.WearRightColor });
         Assert.Equal(0.45, corner.WearMiddleFill, precision: 3);
     }
@@ -44,7 +44,7 @@ public class DisplayFormatTests
     }
 
     [Fact]
-    public void RainChance_RunsFromSunYellowToRainBlue()
+    public void RainIntensity_RunsFromSunYellowToRainBlue()
     {
         Assert.Equal(Color.FromRgb(0xFF, 0xD2, 0x4D), WeatherPanel.RainColor(0));
         Assert.Equal(Color.FromRgb(0x3D, 0x8B, 0xFF), WeatherPanel.RainColor(1));

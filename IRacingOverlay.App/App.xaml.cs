@@ -31,7 +31,7 @@ public partial class App : Application
         GlobalExceptionHandler.InstallProcessHandlers();
         AppRestarter.WaitForPreviousInstance(args);
 
-        // Ahead of Velopack: a second launch must not apply a pending update beneath the running copy.
+        // Ahead of Velopack: a second launch must not run its hooks beneath the running copy.
         if (!SingleInstance.TryClaim())
         {
             return;
@@ -39,7 +39,9 @@ public partial class App : Application
 
         try
         {
-            VelopackApp.Build().Run();
+            // A downloaded update is installed when the user says so (MainWindow.Updates.cs), never by
+            // Velopack on its own at the next start.
+            VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
         }
         catch (Exception e)
         {

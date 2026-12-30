@@ -62,10 +62,9 @@
 
                 <!-- Connection to the sim, as a pill whose colour is the state: green connected (with
                      the track and session), amber waiting or degraded, red when something is wrong.
-                     The colour never stands alone: the pill says it in words, and while waiting the
-                     line beside it says what to do. -->
-                <DockPanel Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center" LastChildFill="True">
-                    <Border DockPanel.Dock="Left" CornerRadius="13" Height="26" Padding="10,0,12,0" BorderThickness="1"
+                     The colour never stands alone: the pill says it in words. -->
+                <Grid Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center">
+                    <Border HorizontalAlignment="Left" CornerRadius="13" Height="26" Padding="10,0,12,0" BorderThickness="1"
                             ToolTip="{loc:T main.connectionToTheIracing}">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -83,8 +82,8 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <DockPanel VerticalAlignment="Center">
+                            <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Fill" Value="{StaticResource Cp.Warning}"/>
@@ -116,12 +115,9 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
-                    <TextBlock Text="{Binding ConnectionHint}" Style="{StaticResource Cp.Hint}" Margin="12,0,0,0"
-                               VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding ConnectionHint}"/>
-                </DockPanel>
+                </Grid>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!-- Layouts at hand: pick one and switch it on; while one is open, picking another
@@ -155,7 +151,7 @@
                             <ComboBox Style="{StaticResource Cp.ComboBox}" Height="24" MinWidth="160" MaxWidth="240"
                                       ItemsSource="{Binding LayoutChoices}" DisplayMemberPath="Name"
                                       SelectedItem="{Binding ToolbarLayout, Mode=TwoWay}"
-                                      ToolTip="{loc:T main.pickALayoutWhile}"/>
+                                      ToolTip="{loc:T main.pickALayoutWhile}" AutomationProperties.Name="{loc:T main.layout}"/>
                             <Button Width="24" Height="24" Margin="6,0,0,0" Cursor="Hand" FocusVisualStyle="{StaticResource Cp.FocusRing}"
                                     Command="{Binding ToggleLayoutCommand}" ToolTip="{Binding LayoutToggleTip}"
                                     AutomationProperties.Name="{Binding LayoutToggleTip}">
@@ -213,7 +209,8 @@
                      remembered (PaneSplitStore), as a share so it holds on any window width. -->
                 <ColumnDefinition x:Name="ConfigColumn" Width="0.4*" MinWidth="360"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition x:Name="PreviewColumn" Width="0.6*" MinWidth="340"/>
+                <!-- The least it needs with the interface drawn at 150 %, where the window holds less. -->
+                <ColumnDefinition x:Name="PreviewColumn" Width="0.6*" MinWidth="220"/>
             </Grid.ColumnDefinitions>
 
             <!-- ===== Rail ===== -->
@@ -301,7 +298,7 @@
                             Padding="8,6">
                         <Button Command="{Binding ShowHelpCommand}" Cursor="Hand" FocusVisualStyle="{StaticResource Cp.FocusRing}"
                                 AutomationProperties.Name="{loc:T main.help}"
-                                HorizontalContentAlignment="Stretch" ToolTip="{loc:T main.whatSNewThe}">
+                                HorizontalContentAlignment="Stretch">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="Chrome" Background="Transparent" CornerRadius="7" Height="36" Padding="10,0,8,0">
@@ -399,14 +396,14 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <!-- Title and the widget's switch on the first row; the description under
-                             both, at full width, so it doesn't wrap beside the switch. -->
+                        <!-- The title has the first row to itself (and the widget's menu), and the switch
+                             the one under it: side by side they cut the longer names. -->
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Column="0" Grid.RowSpan="2" Width="38" Height="38" CornerRadius="10"
+                        <Border Grid.Column="0" Width="38" Height="38" CornerRadius="10"
                                 Background="{StaticResource Cp.SurfaceAlt}" BorderBrush="{StaticResource Cp.Border}"
                                 BorderThickness="1" VerticalAlignment="Top">
                             <Path Width="19" Height="19" Stretch="Uniform" Data="{Binding Selected.IconData}"
@@ -415,15 +412,13 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center"
-                                   Text="{Binding Selected.Title}" Style="{StaticResource Cp.Display}"/>
-                        <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Margin="14,2,0,0"
-                                   Text="{Binding Selected.Blurb}" Style="{StaticResource Cp.Hint}"
-                                   FontSize="{StaticResource Cp.Size.Body}"/>
+                                   Text="{Binding Selected.Title}" Style="{StaticResource Cp.Display}"
+                                   TextTrimming="CharacterEllipsis"/>
 
                         <!-- The master switch sits with the widget's own title and binds straight to
                              the same slot the rail's switch drives: one piece of state, two places
                              to reach it, no synchronisation code between them. -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                        <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Orientation="Horizontal" Margin="14,8,0,0"
                                     Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}">
                             <Ellipse Style="{StaticResource Cp.StateDot}" DataContext="{Binding SelectedWidget}"
                                      Margin="0,0,10,0"/>
@@ -433,38 +428,73 @@
                             <CheckBox Style="{StaticResource Cp.Switch}" AutomationProperties.Name="{loc:T main.showOnScreen}"
                                       IsChecked="{Binding SelectedWidget.IsEnabled, Mode=TwoWay}"
                                       ToolTip="{Binding SelectedWidget.StateLabel}"/>
-                            <!-- Less common actions on the widget as a whole. -->
-                            <Grid Margin="14,0,0,0">
-                                <!-- Named for what is in it: "More actions" hid the reset and the copy to a
-                                     layout behind three dots nobody had a reason to open. -->
-                                <ToggleButton x:Name="WidgetMenuButton" Style="{StaticResource Cp.MenuButton}"
-                                              IsChecked="{Binding IsWidgetMenuOpen, Mode=TwoWay}"
-                                              ToolTip="{loc:T main.widgetMenu}" AutomationProperties.Name="{loc:T main.widgetMenu}"/>
-                                <Popup IsOpen="{Binding IsWidgetMenuOpen, Mode=TwoWay}" StaysOpen="False"
-                                       PlacementTarget="{Binding ElementName=WidgetMenuButton}" Placement="Bottom"
-                                       AllowsTransparency="True" PopupAnimation="Fade">
-                                    <Border Style="{StaticResource Cp.MenuPopup}">
-                                        <StackPanel>
-                                            <!-- This widget's options into the same widget in a saved layout. -->
-                                            <StackPanel Visibility="{Binding HasWidgetCopyTargets, Converter={StaticResource Cp.BoolToVis}}">
-                                                <TextBlock Text="{loc:T main.copySettingsToLayout}" Style="{StaticResource Cp.Eyebrow}" Margin="10,6,10,4"/>
-                                                <ItemsControl ItemsSource="{Binding WidgetCopyTargets}" Focusable="False">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Button Style="{StaticResource Cp.MenuItem}" Content="{Binding Label}"
-                                                                    Command="{Binding Command}"/>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <Border Height="1" Margin="6,4" Background="{StaticResource Cp.Border}"/>
-                                            </StackPanel>
-                                            <Button Style="{StaticResource Cp.DangerMenuItem}" Content="{loc:T main.resetToDefaults}"
-                                                    Command="{Binding ResetWidgetCommand}"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Popup>
-                            </Grid>
                         </StackPanel>
+                        <!-- Less common actions on the widget as a whole. -->
+                        <Grid Grid.Column="2" VerticalAlignment="Center"
+                              Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}">
+                            <!-- Named for what is in it: "More actions" hid the reset and the copy to a
+                                 layout behind three dots nobody had a reason to open. -->
+                            <ToggleButton x:Name="WidgetMenuButton" Style="{StaticResource Cp.MenuButton}"
+                                          IsChecked="{Binding IsWidgetMenuOpen, Mode=TwoWay}"
+                                          ToolTip="{loc:T main.widgetMenu}" AutomationProperties.Name="{loc:T main.widgetMenu}"/>
+                            <Popup IsOpen="{Binding IsWidgetMenuOpen, Mode=TwoWay}" StaysOpen="False"
+                                   PlacementTarget="{Binding ElementName=WidgetMenuButton}" Placement="Bottom"
+                                   AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Style="{StaticResource Cp.MenuPopup}">
+                                    <StackPanel>
+                                        <!-- This widget's options into the same widget in a saved layout. -->
+                                        <StackPanel Visibility="{Binding HasWidgetCopyTargets, Converter={StaticResource Cp.BoolToVis}}">
+                                            <TextBlock Text="{loc:T main.copySettingsToLayout}" Style="{StaticResource Cp.Eyebrow}" Margin="10,6,10,4"/>
+                                            <ItemsControl ItemsSource="{Binding WidgetCopyTargets}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource Cp.MenuItem}" Content="{Binding Label}"
+                                                                Command="{Binding Command}"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Height="1" Margin="6,4" Background="{StaticResource Cp.Border}"/>
+                                        </StackPanel>
+                                        <Button Style="{StaticResource Cp.DangerMenuItem}" Content="{loc:T main.resetToDefaults}"
+                                                Command="{Binding ResetWidgetCommand}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <!-- Help: checks for updates and says how that went; with one downloaded, installs it. -->
+                        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="120,0,0,0" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding IsHelpPage, Converter={StaticResource Cp.BoolToVis}}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Cp.PrimaryButton}" Content="{Binding UpdateButtonText}"
+                                    Command="{Binding UpdateCommand}" Margin="14,0,0,0"
+                                    Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.BoolToVis}}"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Cp.Button}" Content="{Binding UpdateButtonText}"
+                                    Command="{Binding UpdateCommand}" IsEnabled="{Binding CanUpdate}" Margin="14,0,0,0"
+                                    Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.NotBoolToVis}}"/>
+                            <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="UpToDate">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Live}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="Ready">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Accent}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CurrentUpdateState}" Value="Failed">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Fill" Value="{StaticResource Cp.Danger}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding UpdateResult}" Style="{StaticResource Cp.Body}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </DockPanel>
                     </Grid>
                     <!-- Tabs, on a page that has them (Help). -->
                     <ListBox Style="{StaticResource Cp.Segmented}" Margin="52,14,0,0"
@@ -531,12 +561,20 @@
             <DockPanel x:Name="PreviewPane" Grid.Column="3" Background="#090C0F">
                 <Border DockPanel.Dock="Top" Height="42" Padding="18,0"
                         BorderBrush="{StaticResource Cp.Border}" BorderThickness="0,0,0,1">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="7" Height="7" Fill="{StaticResource Cp.Live}" Margin="0,0,8,0"
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Style="{StaticResource Cp.Eyebrow}"
+                                   Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}">
+                            <Run Text="{loc:T main.size}"/><Run Text="{Binding SelectedWidget.Scale.Label, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding PreviewLayoutResolution}"
+                                   Style="{StaticResource Cp.Mono}" FontSize="{StaticResource Cp.Size.Micro}"
+                                   Visibility="{Binding HasLayoutPreview, Converter={StaticResource Cp.BoolToVis}}"/>
+                        <DockPanel VerticalAlignment="Center">
+                            <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Fill="{StaticResource Cp.Live}" Margin="0,0,8,0"
                                      VerticalAlignment="Center"
                                      Visibility="{Binding IsHomePage, Converter={StaticResource Cp.NotBoolToVis}}"/>
-                            <TextBlock VerticalAlignment="Center">
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Cp.Eyebrow}">
                                         <Setter Property="Text" Value="{loc:T main.livePreview}"/>
@@ -551,16 +589,8 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                        </StackPanel>
-                        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   Style="{StaticResource Cp.Eyebrow}"
-                                   Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}">
-                            <Run Text="{loc:T main.size}"/><Run Text="{Binding SelectedWidget.Scale.Label, Mode=OneWay}"/>
-                        </TextBlock>
-                        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding PreviewLayoutResolution}"
-                                   Style="{StaticResource Cp.Mono}" FontSize="{StaticResource Cp.Size.Micro}"
-                                   Visibility="{Binding HasLayoutPreview, Converter={StaticResource Cp.BoolToVis}}"/>
-                    </Grid>
+                        </DockPanel>
+                    </DockPanel>
                 </Border>
 
                 <!-- How the preview is staged: the session it shows the widget in (or, for Flags, the
@@ -568,24 +598,23 @@
                      reaches the live widget. -->
                 <Border DockPanel.Dock="Top" Padding="18,8" BorderBrush="{StaticResource Cp.Border}" BorderThickness="0,0,0,1"
                         Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}">
-                    <DockPanel>
-                        <ListBox DockPanel.Dock="Right" Style="{StaticResource Cp.Segmented}" VerticalAlignment="Center"
-                                 ItemsSource="{Binding BackdropChoices}" SelectedIndex="{Binding BackdropIndex, Mode=TwoWay}"
-                                 ToolTip="{loc:T main.whatTheWidgetIs}"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                    Visibility="{Binding HasPreviewChoices, Converter={StaticResource Cp.BoolToVis}}">
-                            <TextBlock Text="{loc:T main.scenario}" Style="{StaticResource Cp.Eyebrow}"
-                                       VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <ComboBox Style="{StaticResource Cp.ComboBox}" MinWidth="170" MaxWidth="260" Margin="0,0,12,0"
+                    <!-- Under each other once the preview is too narrow for both. -->
+                    <cp:SettingRowPanel>
+                        <Grid VerticalAlignment="Center"
+                              Visibility="{Binding HasPreviewChoices, Converter={StaticResource Cp.BoolToVis}}">
+                            <ComboBox Style="{StaticResource Cp.ComboBox}" MinWidth="100" MaxWidth="260" HorizontalAlignment="Left" Margin="0,0,12,0"
                                       ItemsSource="{Binding ScenarioChoices}" SelectedIndex="{Binding ScenarioIndex, Mode=TwoWay}"
                                       Visibility="{Binding ShowsScenarioPicker, Converter={StaticResource Cp.BoolToVis}}"
-                                      ToolTip="{loc:T main.seeTheWidgetIn}"/>
-                            <ComboBox Style="{StaticResource Cp.ComboBox}" MinWidth="170" MaxWidth="260" Margin="0,0,12,0"
+                                      ToolTip="{loc:T main.seeTheWidgetIn}" AutomationProperties.Name="{loc:T main.scenario}"/>
+                            <ComboBox Style="{StaticResource Cp.ComboBox}" MinWidth="100" MaxWidth="260" HorizontalAlignment="Left" Margin="0,0,12,0"
                                       ItemsSource="{Binding FlagChoices}" SelectedIndex="{Binding FlagChoiceIndex, Mode=TwoWay}"
                                       Visibility="{Binding ShowsFlagPicker, Converter={StaticResource Cp.BoolToVis}}"
-                                      ToolTip="{loc:T main.seeAnyFlagWithout}"/>
-                        </StackPanel>
-                    </DockPanel>
+                                      ToolTip="{loc:T main.seeAnyFlagWithout}" AutomationProperties.Name="{loc:T main.scenario}"/>
+                        </Grid>
+                        <ListBox Style="{StaticResource Cp.Segmented}" VerticalAlignment="Center"
+                                 ItemsSource="{Binding BackdropChoices}" SelectedIndex="{Binding BackdropIndex, Mode=TwoWay}"
+                                 ToolTip="{loc:T main.whatTheWidgetIs}" AutomationProperties.Name="{loc:T main.whatTheWidgetIs}"/>
+                    </cp:SettingRowPanel>
                 </Border>
 
                 <Grid>
@@ -593,14 +622,6 @@
                                       Visibility="{Binding HasPreview, Converter={StaticResource Cp.BoolToVis}}"/>
                     <cp:LayoutPreview Layout="{Binding PreviewLayout}"
                                       Visibility="{Binding HasLayoutPreview, Converter={StaticResource Cp.BoolToVis}}"/>
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="280"
-                                Visibility="{Binding ShowsPreviewPlaceholder, Converter={StaticResource Cp.BoolToVis}}">
-                        <TextBlock Text="{loc:T main.nothingToPreview}" Style="{StaticResource Cp.Title}"
-                                   Foreground="{StaticResource Cp.TextMuted}" HorizontalAlignment="Center"/>
-                        <TextBlock Text="{loc:T main.thisPageConfiguresThe}"
-                                   Style="{StaticResource Cp.Hint}" TextAlignment="Center" Margin="0,6,0,0"/>
-                    </StackPanel>
-
                     <!-- Home: the screen as it is now, the widgets that are on it drawn where they are. -->
                     <DockPanel Visibility="{Binding IsHomePage, Converter={StaticResource Cp.BoolToVis}}">
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding HomeScreenCaption}" Style="{StaticResource Cp.Hint}"
@@ -686,10 +707,17 @@
                            Foreground="{StaticResource Cp.TextFaint}" Margin="18,0,0,0"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <!-- The running version, always in the same corner: the first thing a bug report needs. -->
-                <Button Grid.Column="3" Style="{StaticResource Cp.TextButton}" Content="{Binding VersionLabel}"
-                        FontSize="{StaticResource Cp.Size.Micro}"
-                        ToolTip="{Binding VersionToolTip}" Command="{Binding ShowAboutCommand}"
-                        Margin="18,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Cp.TextButton}" Content="{Binding VersionLabel}"
+                            FontSize="{StaticResource Cp.Size.Micro}"
+                            ToolTip="{Binding VersionToolTip}" Command="{Binding ShowAboutCommand}"
+                            Margin="18,0,0,0" VerticalAlignment="Center"/>
+                    <!-- After "Later" the update stays one click away, whatever page is open. -->
+                    <Button Style="{StaticResource Cp.TextButton}" Content="{Binding UpdateButtonText}"
+                            FontSize="{StaticResource Cp.Size.Micro}" Foreground="{StaticResource Cp.Accent}"
+                            Command="{Binding UpdateCommand}" Margin="12,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsUpdateReady, Converter={StaticResource Cp.BoolToVis}}"/>
+                </StackPanel>
             </Grid>
         </Border>
 

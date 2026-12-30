@@ -189,7 +189,7 @@
                           Data="M0,0 H2 V2 H0 Z M4,0 H6 V2 H4 Z M0,4 H2 V6 H0 Z M4,4 H6 V6 H4 Z M0,8 H2 V10 H0 Z M4,8 H6 V10 H4 Z"/>
 
                     <Button Grid.Column="3" Width="24" Height="24" Margin="6,0,0,0" Cursor="Hand" Focusable="False"
-                            Click="OnCatalogRemove" ToolTip="{loc:T editor.removeFromLayout}"
+                            Click="OnCatalogRemove" ToolTip="{loc:T editor.removeFromLayout}" AutomationProperties.Name="{loc:T editor.removeFromLayout}"
                             Visibility="{Binding IsAvailable, Converter={StaticResource Cp.NotBoolToVis}}">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -223,13 +223,8 @@
         <!-- ===== Toolbar ===== -->
         <Border Grid.Row="0" Background="{StaticResource Cp.Rail}" BorderBrush="{StaticResource Cp.Border}"
                 BorderThickness="0,0,0,1" Padding="16,10">
-            <Grid>
-                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                    <TextBlock x:Name="LayoutTitle" Style="{StaticResource Cp.Title}"/>
-                    <TextBlock x:Name="LayoutSubtitle" Style="{StaticResource Cp.Hint}"/>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Button x:Name="UndoButton" Style="{StaticResource Cp.Button}" Content="{loc:T editor.undo}" Click="OnUndo" ToolTip="{loc:T editor.undoCtrlZ}"/>
                     <Button x:Name="RedoButton" Style="{StaticResource Cp.Button}" Content="{loc:T editor.redo}" Margin="6,0,0,0" Click="OnRedo" ToolTip="{loc:T editor.redoCtrlY}"/>
                     <Border Width="1" Height="20" Background="{StaticResource Cp.Border}" Margin="12,0"/>
@@ -237,7 +232,7 @@
                     <ToggleButton x:Name="SnapToggle" Style="{StaticResource Cp.ToggleButton}" Content="{loc:T editor.snapToGrid}"
                                   Click="OnSnapToggled"/>
                     <Border Style="{StaticResource Ed.Field}" Width="58" Margin="6,0,0,0" ToolTip="{loc:T editor.gridSizeInPixels}">
-                        <TextBox x:Name="GridSizeBox" Style="{StaticResource Cp.TextBox}" TextAlignment="Center"
+                        <TextBox x:Name="GridSizeBox" AutomationProperties.Name="{loc:T editor.gridSizeInPixels}" Style="{StaticResource Cp.TextBox}" TextAlignment="Center"
                                  MaxLength="3" LostFocus="OnGridSizeCommitted" TextChanged="OnGridSizeTyped"/>
                     </Border>
                     <TextBlock Text="px" Style="{StaticResource Cp.Hint}" VerticalAlignment="Center" Margin="6,0,0,0"/>
@@ -253,13 +248,20 @@
                             Margin="12,0,0,0" Click="OnSave" ToolTip="{loc:T editor.saveCtrlS}"/>
                     <Button Style="{StaticResource Cp.Button}" Content="{loc:T editor.close}" Margin="6,0,0,0" Click="OnCloseClicked"/>
                 </StackPanel>
-            </Grid>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="LayoutTitle" Style="{StaticResource Cp.Title}" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    <TextBlock x:Name="LayoutSubtitle" Style="{StaticResource Cp.Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- ===== Body ===== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="230"/>
+                <ColumnDefinition Width="262"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="370"/>
             </Grid.ColumnDefinitions>
@@ -346,7 +348,7 @@
                     <Button x:Name="ZoomInButton" Style="{StaticResource Cp.StepButton}" Content="+" Click="OnZoomIn"
                             ToolTip="{loc:T editor.zoomInCtrlWheel}"/>
                     <Border Width="1" Height="16" Background="{StaticResource Cp.Border}" Margin="4,0"/>
-                    <Button x:Name="ZoomFitButton" Style="{StaticResource Cp.StepButton}" Width="40" Content="{loc:T editor.fit}"
+                    <Button x:Name="ZoomFitButton" Style="{StaticResource Cp.StepButton}" Width="Auto" MinWidth="40" Margin="4,0" Content="{loc:T editor.fit}"
                             FontSize="{StaticResource Cp.Size.Body}" FontWeight="SemiBold" Click="OnZoomFit"
                             ToolTip="{loc:T editor.fitTheWholeScreen}"/>
                 </StackPanel>
@@ -377,7 +379,7 @@
                         <StackPanel x:Name="SelectionPanel" Margin="16,0,16,16" Visibility="Collapsed">
                             <TextBlock x:Name="SelectionName" Style="{StaticResource Cp.Title}"/>
 
-                            <Grid Margin="0,14,0,0">
+                            <Grid Margin="0,14,0,0" Background="Transparent" ToolTip="{loc:T editor.pixelsFromTheTop}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="10"/>
@@ -386,35 +388,32 @@
                                 <StackPanel>
                                     <TextBlock Text="X" Style="{StaticResource Cp.Eyebrow}"/>
                                     <Border Style="{StaticResource Ed.Field}" Margin="0,5,0,0">
-                                        <TextBox x:Name="XBox" Style="{StaticResource Cp.TextBox}" MaxLength="6"
+                                        <TextBox x:Name="XBox" AutomationProperties.Name="X" Style="{StaticResource Cp.TextBox}" MaxLength="6"
                                                  LostFocus="OnPositionCommitted"/>
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Y" Style="{StaticResource Cp.Eyebrow}"/>
                                     <Border Style="{StaticResource Ed.Field}" Margin="0,5,0,0">
-                                        <TextBox x:Name="YBox" Style="{StaticResource Cp.TextBox}" MaxLength="6"
+                                        <TextBox x:Name="YBox" AutomationProperties.Name="Y" Style="{StaticResource Cp.TextBox}" MaxLength="6"
                                                  LostFocus="OnPositionCommitted"/>
                                     </Border>
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Style="{StaticResource Cp.Hint}" Margin="0,4,0,0"
-                                       Text="{loc:T editor.pixelsFromTheTop}"/>
-
                             <TextBlock Text="{loc:T editor.size}" Style="{StaticResource Cp.Eyebrow}" Margin="0,14,0,0"/>
                             <!-- Percent of the standard size: − and + a percent at a time, the slider
                                  (or the wheel over it) for big moves, the field for an exact value. -->
                             <DockPanel x:Name="SizePanel" Margin="0,5,0,0">
                                 <Border DockPanel.Dock="Right" Style="{StaticResource Ed.Field}" Width="64" Margin="6,0,0,0"
                                         ToolTip="{loc:T editor.typeASizeAnd}">
-                                    <TextBox x:Name="SizeBox" Style="{StaticResource Cp.TextBox}" TextAlignment="Right"
+                                    <TextBox x:Name="SizeBox" AutomationProperties.Name="{loc:T placement.size}" Style="{StaticResource Cp.TextBox}" TextAlignment="Right"
                                              MaxLength="5" LostFocus="OnSizeTyped" KeyDown="OnSizeKeyDown"/>
                                 </Border>
                                 <Button DockPanel.Dock="Left" Style="{StaticResource Cp.StepButton}" Content="−"
-                                        Click="OnSizeSmaller" ToolTip="{loc:T editor.1Smaller}"/>
+                                        Click="OnSizeSmaller" ToolTip="{loc:T editor.1Smaller}" AutomationProperties.Name="{loc:T editor.1Smaller}"/>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Cp.StepButton}" Content="+"
-                                        Click="OnSizeLarger" ToolTip="{loc:T editor.1Bigger}"/>
-                                <Slider x:Name="SizeSlider" Style="{StaticResource Cp.Slider}" Margin="4,0"
+                                        Click="OnSizeLarger" ToolTip="{loc:T editor.1Bigger}" AutomationProperties.Name="{loc:T editor.1Bigger}"/>
+                                <Slider x:Name="SizeSlider" AutomationProperties.Name="{loc:T placement.size}" Style="{StaticResource Cp.Slider}" Margin="4,0"
                                         SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
                                         ValueChanged="OnSizeSlid" PreviewMouseWheel="OnSizeWheel"
                                         Thumb.DragStarted="OnSizeDragStarted" Thumb.DragCompleted="OnSizeDragCompleted"/>

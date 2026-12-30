@@ -1,0 +1,53 @@
+<Window x:Class="IRacingOverlay.App.ControlPanel.UpdatePromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:IRacingOverlay.App.Localization"
+        Title="{loc:T updatePrompt.windowTitle}"
+        Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStyle="None" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Cp.Surface}" BorderBrush="{DynamicResource Cp.BorderStrong}" BorderThickness="1"
+        FontFamily="{DynamicResource Theme.FontFamily}" FontSize="13"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
+        MouseLeftButtonDown="OnDrag">
+    <!--
+      Asks before an update is installed, since that restarts the app. Modeless: ignoring it is the
+      same as "Later". Update is not the default button, so an Enter meant for another window that
+      lands here doesn't restart anything.
+    -->
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ControlPanelTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <StackPanel>
+        <Grid Margin="22,20,22,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Image Source="/Assets/logo.png" Width="40" Height="40" VerticalAlignment="Top"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                <TextBlock Text="{loc:T updatePrompt.eyebrow}" Style="{StaticResource Cp.Eyebrow}" Foreground="{StaticResource Cp.Accent}"/>
+                <TextBlock x:Name="Heading" Style="{StaticResource Cp.Title}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                <TextBlock x:Name="Installed" Style="{StaticResource Cp.Hint}" Margin="0,4,0,0"/>
+                <TextBlock Text="{loc:T updatePrompt.body}" Style="{StaticResource Cp.Body}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <Border BorderBrush="{StaticResource Cp.Border}" BorderThickness="0,1,0,0" Background="{StaticResource Cp.Rail}"
+                Padding="22,14">
+            <DockPanel LastChildFill="False">
+                <Button DockPanel.Dock="Left" Style="{StaticResource Cp.TextButton}" Content="{loc:T updatePrompt.whatsNew}"
+                        VerticalAlignment="Center" Click="OnWhatsNew"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Cp.PrimaryButton}" Content="{loc:T updatePrompt.install}"
+                        Margin="8,0,0,0" Click="OnInstall"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Cp.Button}" Content="{loc:T updatePrompt.later}"
+                        IsCancel="True" Click="OnLater"/>
+            </DockPanel>
+        </Border>
+    </StackPanel>
+</Window>

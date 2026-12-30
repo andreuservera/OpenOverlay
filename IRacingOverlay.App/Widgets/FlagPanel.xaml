@@ -13,14 +13,14 @@
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontFamily" Value="{DynamicResource Theme.NumericFontFamily}"/>
             <Setter Property="Foreground" Value="{StaticResource Text.Primary}"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="FlagDescription" TargetType="TextBlock" BasedOn="{StaticResource GridText}">
             <Setter Property="FontSize" Value="{StaticResource Type.Micro}"/>
             <Setter Property="LineHeight" Value="{StaticResource Line.Micro}"/>
             <Setter Property="FontFamily" Value="{DynamicResource Theme.DataFontFamily}"/>
             <Setter Property="Foreground" Value="{StaticResource Text.Secondary}"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="Margin" Value="0,1,0,0"/>
         </Style>
 

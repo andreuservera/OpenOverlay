@@ -81,6 +81,26 @@ public sealed class FuelCalculatorState
 
     public bool NeedsRefuel => RefuelLiters > 0;
 
+    /// <summary>
+    /// Pit stops still needed to reach the flag: the shortfall over what a stop can put in, the
+    /// tank. Null without a finish, a usage figure or a tank size; 0 when the fuel aboard gets there.
+    /// </summary>
+    public int? StopsToFinish => CanProjectToFinish && HasTankCapacity
+        ? (int)Math.Ceiling(Math.Max(0, -FuelDeltaLiters) / TankCapacityLiters - 1e-9)
+        : null;
+
+    /// <summary>
+    /// The "to finish" cell counts stops instead of litres when there is more than one stop to go: a
+    /// total that takes several tanks is nothing to act on. At Spa's 12 h it read 1,000–1,300 L
+    /// into a 104 L tank for most of the race; "9 stops" is the figure a driver plans with.
+    /// </summary>
+    public bool ShowsStopsToFinish => StopsToFinish > 1;
+
+    /// <summary>The "to finish" cell's number: litres, or stops (<see cref="ShowsStopsToFinish"/>).</summary>
+    public string ToFinishValueDisplay => ShowsStopsToFinish
+        ? StopsToFinish!.Value.ToString(CultureInfo.InvariantCulture)
+        : FuelToFinishValueDisplay;
+
     public string LevelDisplay => LevelLiters > 0 ? Format(LevelLiters, "0.0") : "—";
     public string LastLapDisplay => LastLapLiters > 0 ? Format(LastLapLiters, "0.00") : "—";
     public string AverageDisplay => AverageLiters > 0 ? Format(AverageLiters, "0.00") : "—";

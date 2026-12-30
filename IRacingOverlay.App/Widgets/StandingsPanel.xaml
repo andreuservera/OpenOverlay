@@ -107,12 +107,12 @@
                     <!-- Matches the rows' fastest-lap slot, so the columns stay aligned. -->
                     <ColumnDefinition Width="{Binding Options.FastestLapMarkWidth, ElementName=Root}"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="{Binding Options.Columns.Position, ElementName=Root}" Text="{loc:T table.pos}" Style="{StaticResource HeadNumeric}"
+                <TextBlock Grid.Column="{Binding Options.Columns.Position, ElementName=Root}" Text="{loc:T table.pos}" Style="{StaticResource HeadPosition}"
                            Visibility="{Binding Options.ShowPosition, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.PlacesGained, ElementName=Root}" Text="{loc:T table.placesGained}" Style="{StaticResource HeadCentered}"
                            Visibility="{Binding Options.ShowPlacesGained, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CarNumber, ElementName=Root}" Text="{loc:T table.car}" Style="{StaticResource HeadCentered}"
-                           Visibility="{Binding Options.ShowCarNumber, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
+                           Visibility="{Binding Options.ShowsCarNumber, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CarBrand, ElementName=Root}" Text="{loc:T table.brand}" Style="{StaticResource HeadIcon}"
                            Visibility="{Binding Options.ShowCarBrand, ElementName=Root, Converter={StaticResource ColumnVisibilityConverter}}"/>
                 <TextBlock Grid.Column="{Binding Options.Columns.CountryFlag, ElementName=Root}" Text="{loc:T table.flag}" Style="{StaticResource HeadIcon}"
@@ -207,20 +207,19 @@
                             </Grid>
                         </DataTemplate>
 
-                        <!-- The break between the podium and the block around the player: a rule
-                             that feathers out at both ends, with the number of cars in the gap
-                             sitting in it when there are any. Fixed height either way, so the widget
-                             doesn't twitch as cars move in and out of the gap. -->
+                        <!-- The break between the podium and the block around the player: a rule with the
+                             number of cars in the gap sitting in it. Exactly as tall as a driver's row,
+                             which takes its line when no cars are skipped, so the widget doesn't
+                             change height as you move up to the podium. -->
                         <DataTemplate DataType="{x:Type vm:StandingsSeparatorRow}">
-                            <Grid Height="14" Margin="0,2">
+                            <Grid Height="{StaticResource Size.RowPitch}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Height="1" Background="{StaticResource Surface.DividerFadeIn}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource ColumnHeader}" Margin="8,0"
-                                           Visibility="{Binding HasSkipped, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource ColumnHeader}" Margin="8,0"/>
                                 <Border Grid.Column="2" Height="1" Background="{StaticResource Surface.DividerFadeOut}"/>
                             </Grid>
                         </DataTemplate>

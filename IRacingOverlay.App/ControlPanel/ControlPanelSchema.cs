@@ -170,8 +170,7 @@ public sealed partial class ControlPanelViewModel
     /// <summary>Size and auto-hide: the two things every widget has, laid out identically on every
     /// page so they can be changed without reading anything.</summary>
     private SettingsGroup Placement(WidgetSlot slot) => new SettingsGroup(
-        WidgetSettings.PositionAndVisibility,
-        Loc.T("placement.hint"))
+        WidgetSettings.PositionAndVisibility)
         .With(
         [
             SizeRow(slot),
@@ -186,20 +185,29 @@ public sealed partial class ControlPanelViewModel
             .. slot.Descriptor.HasHeader
                 ? [new ToggleSetting(
                     Loc.T("placement.showHeader"),
-                    Loc.T("placement.showHeader.hint"),
+                    null,
                     slot.ShowHeader,
-                    value => slot.ShowHeader = value)]
+                    value => slot.ShowHeader = value)
+                {
+                    Tip = Loc.T("placement.showHeader.hint"),
+                }]
                 : Array.Empty<SettingItem>(),
             new ToggleSetting(
                 Loc.T("placement.hideOutsideCar"),
-                Loc.T("placement.hideOutsideCar.hint"),
+                null,
                 slot.HideOutsideCar,
-                value => slot.HideOutsideCar = value),
+                value => slot.HideOutsideCar = value)
+            {
+                Tip = Loc.T("placement.hideOutsideCar.hint"),
+            },
             new ActionSetting(
                 Loc.T("placement.applyAll"),
-                Loc.F("placement.applyAll.hint", Loc.T("placement.hideOutsideCar")),
+                null,
                 Loc.T("placement.applyAll.button"),
-                () => ApplyPlacementToAll(slot)),
+                () => ApplyPlacementToAll(slot))
+            {
+                Tip = Loc.F("placement.applyAll.hint", Loc.T("placement.hideOutsideCar")),
+            },
         ]);
 
     private RelayCommand? _resetWidget;
@@ -350,7 +358,7 @@ public sealed partial class ControlPanelViewModel
     /// <summary>A widget's size as a percentage of the standard size, to the percent.</summary>
     private static SliderSetting SizeRow(WidgetScale scale, Action<WidgetScale> apply) => new(
         Loc.T("placement.size"),
-        Loc.T("placement.size.hint"),
+        null,
         scale.Percent,
         WidgetScale.MinPercent,
         WidgetScale.MaxPercent,
@@ -362,13 +370,16 @@ public sealed partial class ControlPanelViewModel
     /// page; the widgets that use it point there rather than offering a second copy of it.</summary>
     private ActionSetting RefreshRateLink() => new(
         Loc.T("refreshLink.label"),
-        Loc.T("refreshLink.hint"),
+        null,
         Loc.T("refreshLink.button"),
         () =>
         {
             Navigate(GeneralPageKey);
             RevealSetting(PerformanceGroupTitle, RefreshRateLabel);
-        });
+        })
+    {
+        Tip = Loc.T("refreshLink.hint"),
+    };
 
     // ===== Application pages =====
 
@@ -381,30 +392,36 @@ public sealed partial class ControlPanelViewModel
                 CloseBehaviorSetting(),
                 new SegmentedSetting(
                     Loc.T("general.interfaceSize"),
-                    Loc.T("general.interfaceSize.hint"),
+                    null,
                     InterfaceScaleStore.Steps.Select(step => string.Create(CultureInfo.InvariantCulture, $"{step * 100:0} %")).ToList(),
                     Array.IndexOf(InterfaceScaleStore.Steps, InterfaceScale),
-                    index => InterfaceScale = InterfaceScaleStore.Steps[index]),
+                    index => InterfaceScale = InterfaceScaleStore.Steps[index])
+                {
+                    Tip = Loc.T("general.interfaceSize.hint"),
+                },
                 new ActionSetting(
                     Loc.T("general.configFolder"),
-                    Loc.T("general.configFolder.hint"),
+                    null,
                     Loc.T("common.openFolder"),
                     OpenConfigFolder)),
         LanguageGroup(),
         .. UnitsGroups(),
         PerformanceGroup(),
-        new SettingsGroup(Loc.T("general.overlays"), Loc.T("general.overlays.hint"))
+        new SettingsGroup(Loc.T("general.overlays"))
             .With(
                 new ActionSetting(
                     Loc.T("general.resetPositions"),
-                    Loc.T("general.resetPositions.hint"),
+                    null,
                     Loc.T("general.resetPositions"),
-                    ResetPositionsWithUndo) { IsDestructive = true },
+                    ResetPositionsWithUndo) { Tip = Loc.T("general.resetPositions.hint"), IsDestructive = true },
                 new ActionSetting(
                     Loc.T("general.restartOverlays"),
-                    Loc.T("general.restartOverlays.hint"),
+                    null,
                     Loc.T("general.restartOverlays.button"),
-                    RestartOverlays)),
+                    RestartOverlays)
+                {
+                    Tip = Loc.T("general.restartOverlays.hint"),
+                }),
     ];
 
     /// <summary>What closing the window does, explained for the option chosen rather than for both:
@@ -506,7 +523,10 @@ public sealed partial class ControlPanelViewModel
             yield break;
         }
 
-        var group = new SettingsGroup(Loc.T("diagnostics.problems"), Loc.T("diagnostics.problems.hint"));
+        var group = new SettingsGroup(Loc.T("diagnostics.problems"))
+        {
+            Tip = Loc.T("diagnostics.problems.hint"),
+        };
         foreach (var problem in problems)
         {
             var detail = Loc.F("diagnostics.problem.detail", problem.Count, problem.LastUtc.ToLocalTime().ToString("T", CultureInfo.CurrentCulture));
@@ -543,7 +563,7 @@ public sealed partial class ControlPanelViewModel
         return new SettingsGroup(Loc.T("general.language"))
             .With(new ChoiceSetting(
                 Loc.T("general.language.label"),
-                Loc.T("general.language.hint"),
+                null,
                 Loc.Available.Select(language => language.NativeName).Prepend(Loc.T("general.language.auto")).ToList(),
                 Math.Max(0, codes.IndexOf(preference)),
                 index =>
@@ -576,11 +596,10 @@ public sealed partial class ControlPanelViewModel
 
     private SettingsGroup PerformanceGroup() =>
         new SettingsGroup(
-            PerformanceGroupTitle,
-            Loc.T("performance.hint"))
+            PerformanceGroupTitle)
             .With(new ChoiceSetting(
                 RefreshRateLabel,
-                Loc.T("performance.refresh.hint"),
+                null,
                 [Loc.T("performance.refresh.60"), Loc.T("performance.refresh.30"), Loc.T("performance.refresh.15"), Loc.T("performance.refresh.10"), Loc.T("performance.refresh.5")],
                 _criticalRefreshIndex,
                 index =>
@@ -588,7 +607,10 @@ public sealed partial class ControlPanelViewModel
                     _criticalRefreshIndex = index;
                     CriticalRefreshStore.Save(index);
                     CriticalRefreshChanged?.Invoke(CriticalRefreshIntervalMs);
-                }));
+                })
+            {
+                Tip = Loc.T("performance.refresh.hint"),
+            });
 }
 
 /// <summary>An entry in a ⋯ menu.</summary>

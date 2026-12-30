@@ -121,9 +121,9 @@ public sealed class NavSection : INotifyPropertyChanged
 public sealed class NavItem : INotifyPropertyChanged
 {
     private readonly string _titleKey;
-    private readonly string _blurbKey;
+    private readonly string? _blurbKey;
 
-    private NavItem(string key, string titleKey, string blurbKey, string iconData, string group, WidgetSlot? widget, bool isFooter = false)
+    private NavItem(string key, string titleKey, string? blurbKey, string iconData, string group, WidgetSlot? widget, bool isFooter = false)
     {
         IsFooter = isFooter;
         Key = key;
@@ -137,6 +137,9 @@ public sealed class NavItem : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Blurb)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tabs)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tag)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TagHint)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FoldedTip)));
         };
     }
 
@@ -144,7 +147,11 @@ public sealed class NavItem : INotifyPropertyChanged
 
     public string Key { get; }
     public string Title => Loc.T(_titleKey);
-    public string Blurb => Loc.T(_blurbKey);
+
+    /// <summary>What a widget shows, in a line: its tooltip in the rail, and found by search. Null for an
+    /// application page, whose name and contents say it.</summary>
+    public string? Blurb => _blurbKey is { } key ? Loc.T(key) : null;
+
     public string IconData { get; }
 
     /// <summary>Rail heading this entry files itself under. The rail groups on this value, so a new
@@ -166,6 +173,19 @@ public sealed class NavItem : INotifyPropertyChanged
     /// widget list grows (Layouts and the settings pages).</summary>
     public bool IsPinned { get; init; }
 
+    /// <summary>Text key of a small tag beside the name ("Beta"), or null for none. The same key with
+    /// ".hint" says what it means.</summary>
+    public string? TagKey { get; init; }
+
+    public bool HasTag => TagKey is not null;
+
+    public string? Tag => TagKey is { } key ? Loc.T(key) : null;
+
+    public string? TagHint => TagKey is { } key ? Loc.T($"{key}.hint") : null;
+
+    /// <summary>The name on hover when the rail is folded to icons, where the tag doesn't fit.</summary>
+    public string FoldedTip => HasTag ? $"{Title} · {Tag}" : Title;
+
     /// <summary>Tabs across the top of the page, or empty for a page without any.</summary>
     public IReadOnlyList<string> Tabs => TabKeys.Select(Loc.T).ToList();
 
@@ -181,12 +201,12 @@ public sealed class NavItem : INotifyPropertyChanged
         slot.Key, slot.Descriptor.NameKey, slot.Descriptor.BlurbKey, slot.Descriptor.IconData,
         WidgetCatalog.HeadingOf(slot.Descriptor.Category), slot);
 
-    /// <summary>An application page, its title and blurb given as text keys; an empty
+    /// <summary>An application page, its title given as a text key; an empty
     /// <paramref name="group"/> lists it without a heading.</summary>
-    public static NavItem ForPage(string key, string titleKey, string blurbKey, string iconData, string group, bool isPinned = false) =>
-        new(key, titleKey, blurbKey, iconData, group, widget: null) { IsPinned = isPinned };
+    public static NavItem ForPage(string key, string titleKey, string iconData, string group, bool isPinned = false, string? tagKey = null) =>
+        new(key, titleKey, null, iconData, group, widget: null) { IsPinned = isPinned, TagKey = tagKey };
 
     /// <summary>A page reached from the foot of the rail rather than listed in it.</summary>
-    public static NavItem ForFooter(string key, string titleKey, string blurbKey, string iconData, IReadOnlyList<string> tabKeys) =>
-        new(key, titleKey, blurbKey, iconData, "", widget: null, isFooter: true) { TabKeys = tabKeys };
+    public static NavItem ForFooter(string key, string titleKey, string iconData, IReadOnlyList<string> tabKeys) =>
+        new(key, titleKey, null, iconData, "", widget: null, isFooter: true) { TabKeys = tabKeys };
 }

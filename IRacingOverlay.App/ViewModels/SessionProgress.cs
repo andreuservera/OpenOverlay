@@ -44,6 +44,22 @@ internal static class SessionClock
     }
 
     /// <summary>
+    /// Seconds left of the session, as a driver means it: in a race before the green, the whole
+    /// race. iRacing's clock is something else then: while drivers get in it counts down to the
+    /// grid (88 s to 0 at Spa, 2026-12-12), then reads -1 until a few seconds after the green, so
+    /// a 12 h race read "0/~1.8" laps and "11:58:32 / 12:00:00" on the grid.
+    /// </summary>
+    public static double? RaceTimeRemaining(TelemetrySnapshot telemetry, IracingSessionInfo? session) =>
+        IsBeforeTheGreen(telemetry) && StandingsBuilder.IsRaceSession(telemetry, session)
+            ? SessionProgressBuilder.TotalSeconds(telemetry, CurrentSession.Entry(telemetry, session))
+            : TimeRemaining(telemetry);
+
+    /// <summary>irsdk_SessionState 1–3: getting in, warm-up, parade laps.</summary>
+    public static bool IsBeforeTheGreen(TelemetrySnapshot telemetry) =>
+        telemetry.HasVariable(TelemetryVarNames.SessionState) &&
+        telemetry.GetInt(TelemetryVarNames.SessionState) is > 0 and < 4;
+
+    /// <summary>
     /// What a lap of the player's takes right now. Their own recent racing laps first — out laps,
     /// pit laps and the formation lap already left out by <see cref="LapLog"/> — then the last lap
     /// (current fuel load, tyres and traffic), the session best, and before any lap at all iRacing's
@@ -137,7 +153,7 @@ internal static class SessionProgressBuilder
         var entry = CurrentSession.Entry(telemetry, session);
 
         var totalLaps = TotalLaps(telemetry, entry);
-        var remaining = SessionClock.TimeRemaining(telemetry);
+        var remaining = SessionClock.RaceTimeRemaining(telemetry, session);
         var totalSeconds = TotalSeconds(telemetry, entry);
 
         double? elapsed = totalSeconds is { } total && remaining is { } left

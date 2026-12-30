@@ -126,15 +126,6 @@ public partial class MainWindow
                     out var standings))
             {
                 _latestStandings = standings;
-                _gapAuditGuard.Run(
-                    () =>
-                    {
-                        if (_gapAudit.Due(telemetry, session, standings) is { } gaps)
-                        {
-                            LogStandingsGaps(gaps);
-                        }
-                    },
-                    GuardStage.Build);
             }
 
             PerfProbe.End("standings.order", standingsMark);
@@ -242,7 +233,7 @@ public partial class MainWindow
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdateTrackInfo(state));
 
         // Every tick: the wind arrow follows the car's heading, which changes through every corner.
-        Feed(WidgetCatalog.Weather, Weather, () => WeatherBuilder.Build(telemetry, session),
+        Feed(WidgetCatalog.Weather, Weather, () => WeatherBuilder.Build(telemetry),
             (widget, state) => widget.UpdateState(state), null);
 
         Feed(WidgetCatalog.TrackMap, TrackMap, () => TrackMapBuilder.Build(telemetry, session),
@@ -285,19 +276,6 @@ public partial class MainWindow
                 ["median"] = delay.Median.ToString("0.00", CultureInfo.InvariantCulture),
                 ["min"] = delay.Min.ToString("0.00", CultureInfo.InvariantCulture),
                 ["max"] = delay.Max.ToString("0.00", CultureInfo.InvariantCulture),
-            });
-
-    // Every few minutes of a race: the Standings' gaps next to iRacing's scoring table, to see how far
-    // they drift apart while the cars out of sight aren't sent.
-    private static void LogStandingsGaps(StandingsGapComparison gaps) =>
-        AppLog.Info(
-            "Standings",
-            "Gaps vs scoring table",
-            new Dictionary<string, string>
-            {
-                ["disagreeing"] = gaps.Disagreeing.ToString(CultureInfo.InvariantCulture),
-                ["player"] = gaps.Player,
-                ["cars"] = gaps.Cars,
             });
 
     private static void LogOpeningLapLapped(OpeningLapLapped lapped) =>

@@ -112,9 +112,9 @@ internal sealed class FuelCalculatorBuilder
 
     /// <summary>
     /// Laps left to run. Prefers iRacing's own lap counter. In a timed race it is the distance from
-    /// here to the flag (<see cref="TimedRaceFinish"/>): the leader's white flag comes at their first
-    /// crossing after the clock and the chequered flag a lap later, and the player finishes the lap
-    /// they are on by then — one or two laps more than the clock alone, all of which need fuel.
+    /// here to the flag (<see cref="TimedRaceFinish"/>): the leader's chequered flag comes at their
+    /// first crossing after the clock, and the player finishes the lap they are on by then — up to a
+    /// lap more than the clock alone, which needs fuel too.
     /// Any other timed session falls back to the clock divided by lap time — the player's own recent
     /// racing laps, never an out lap or the formation lap — rounded up, the part-lap being run too.
     /// </summary>
@@ -133,7 +133,7 @@ internal sealed class FuelCalculatorBuilder
             return Math.Max(0, finalLaps - (Math.Max(0, own.LapCompleted) + Math.Clamp(own.LapDistPct, 0, 1)));
         }
 
-        return SessionClock.TimeRemaining(telemetry) is { } secondsRemaining and > 0 && lapTime > 0
+        return SessionClock.RaceTimeRemaining(telemetry, session) is { } secondsRemaining and > 0 && lapTime > 0
             ? Math.Ceiling(secondsRemaining / lapTime)
             : null;
     }

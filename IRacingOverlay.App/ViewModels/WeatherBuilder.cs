@@ -1,4 +1,3 @@
-using System.Globalization;
 using IRacingOverlay.Sdk;
 
 namespace IRacingOverlay.App.ViewModels;
@@ -6,21 +5,17 @@ namespace IRacingOverlay.App.ViewModels;
 /// <summary>
 /// Reads the Weather widget's state from live telemetry. iRacing's SDK exposes no forecast, so the
 /// forecast icon is the sky the sim reports right now (cloud cover, precipitation, sun below the
-/// horizon), and the rain probability is the event's configured chance of rain from the session
-/// info — shown as 100% while it is actually raining.
+/// horizon), and the rain figure is how hard it is raining now. The session info has no chance of
+/// rain either: WeekendInfo.TrackPrecipitation is a snapshot of the current rain ("0 %" in every
+/// recording, Realistic weather included), which used to show as 0% dry and 100% once it rained.
 /// </summary>
 internal static class WeatherBuilder
 {
     private const double RainingThreshold = 0.01;
 
-    public static WeatherState Build(TelemetrySnapshot telemetry, IracingSessionInfo? session)
+    public static WeatherState Build(TelemetrySnapshot telemetry)
     {
         var raining = IsRaining(telemetry);
-        var chance = ParsePercent(session?.WeekendInfo?.TrackPrecipitation);
-        if (raining)
-        {
-            chance = 100;
-        }
 
         return new WeatherState
         {
@@ -31,7 +26,7 @@ internal static class WeatherBuilder
             WindFromRelativeDeg = RelativeWind(telemetry),
             HeadingDeg = Heading(telemetry),
             Condition = ConditionOf(telemetry, raining),
-            RainChancePct = chance,
+            RainIntensityPct = Read(telemetry, TelemetryVarNames.Precipitation, 0, 1) * 100,
             TrackWetness = telemetry.HasVariable(TelemetryVarNames.TrackWetness) &&
                 telemetry.GetInt(TelemetryVarNames.TrackWetness) is var wetness and >= 1 and <= 7
                     ? wetness
@@ -106,14 +101,5 @@ internal static class WeatherBuilder
 
         var value = (double)telemetry.GetFloat(name);
         return double.IsFinite(value) && value >= min && value <= max ? value : null;
-    }
-
-    /// <summary>"15 %" → 15. iRacing writes the unit after a space; anything unparsable is null.</summary>
-    internal static double? ParsePercent(string? text)
-    {
-        var digits = text?.Replace("%", "").Trim();
-        return double.TryParse(digits, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value is >= 0 and <= 100
-            ? value
-            : null;
     }
 }

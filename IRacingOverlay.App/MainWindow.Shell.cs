@@ -92,7 +92,7 @@ public partial class MainWindow
             ConfigPane.ClearValue(MaxWidthProperty);
             ConfigPane.ClearValue(HorizontalAlignmentProperty);
             ConfigColumn.Width = widths.Config;
-            PreviewColumn.MinWidth = 340;
+            PreviewColumn.MinWidth = 220; // as in the XAML
             PreviewColumn.Width = widths.Preview;
             PaneSplitter.Visibility = Visibility.Visible;
             PreviewPane.Visibility = Visibility.Visible;

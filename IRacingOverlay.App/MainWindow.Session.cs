@@ -86,7 +86,6 @@ public partial class MainWindow
             _estTimeProfile = new();
             _raceFinish = new();
             _iRatingHold = new();
-            _gapAudit = new();
             _penaltyTracker = new();
             _flagPresenter = new();
             _lastPreGreenGrid = null;
@@ -169,7 +168,7 @@ public partial class MainWindow
             _updates.Detail,
             failures: _updates.Failures,
             lastErrorRef: _updates.LastErrorRef);
-        _vm.UpdateStatus = _updates.DisplayDetail;
+        RefreshUpdates();
 
         var uiProblem = GlobalExceptionHandler.LastHandledUtc is { } uiFailure && now - uiFailure < RecentProblemWindow;
         _health.Report(

@@ -84,6 +84,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     private bool _showIRatingDelta = true;
     private bool _iRatingAtStake = true;
     private bool _showLicense = true;
+    private bool _showLicensePoints = true;
     private bool _showLap = true;
     private bool _showLastLap = true;
     private bool _showBestLap = true;
@@ -131,6 +132,10 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
         get => _showCarNumber;
         set => SetField(ref _showCarNumber, value);
     }
+
+    /// <summary>The car number actually on screen: it shares the position's plate, so it goes with
+    /// it. <see cref="ShowCarNumber"/> stays the user's choice.</summary>
+    public bool ShowsCarNumber => ShowPosition && ShowCarNumber;
 
     public bool ShowDriver
     {
@@ -181,6 +186,14 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     {
         get => _showLicense;
         set => SetField(ref _showLicense, value);
+    }
+
+    /// <summary>The safety rating's points after the licence class ("A 4.21"). Off, the column shows
+    /// the class alone and narrows to it.</summary>
+    public bool ShowLicensePoints
+    {
+        get => _showLicensePoints;
+        set => SetField(ref _showLicensePoints, value);
     }
 
     public bool ShowLap
@@ -421,7 +434,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     }
 
     /// <summary>The order the columns appear in, left to right. iRating stands for its delta too:
-    /// the two share a badge and always move together. Assigning normalises the order (see
+    /// the two share a badge and always move together, as the position and the car number do. Assigning normalises the order (see
     /// <see cref="DriverTableColumnLayout.Normalize"/>).</summary>
     public IReadOnlyList<DriverTableColumn> ColumnOrder
     {
@@ -444,7 +457,14 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     /// <summary>Each column's slot and width for the current order and visibility; what the header
     /// and the rows bind their grid to.</summary>
     public DriverTableColumnLayout Columns => _columns ??= new DriverTableColumnLayout(
-        _columnOrder, column => column == DriverTableColumn.IRatingDelta ? ShowsIRatingDelta : IsVisible(column));
+        _columnOrder,
+        column => column switch
+        {
+            DriverTableColumn.CarNumber => ShowsCarNumber,
+            DriverTableColumn.IRatingDelta => ShowsIRatingDelta,
+            _ => IsVisible(column),
+        },
+        ShowLicensePoints);
 
     public bool IsVisible(DriverTableColumn column) => column switch
     {
@@ -500,6 +520,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
         // shown or hidden can empty or fill the band above or below the table.
         _columns = null;
         OnPropertyChanged(nameof(Columns));
+        OnPropertyChanged(nameof(ShowsCarNumber));
         OnPropertyChanged(nameof(ShowsIRatingDelta));
         OnPropertyChanged(nameof(ShowTopInfo));
         OnPropertyChanged(nameof(ShowFooter));

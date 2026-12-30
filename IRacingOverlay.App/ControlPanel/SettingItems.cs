@@ -50,6 +50,10 @@ public abstract class SettingItem : INotifyPropertyChanged
         }
     }
 
+    /// <summary>A sentence shown on hover instead of under the label: what helps now and then, but isn't
+    /// needed to know what the option is.</summary>
+    public string? Tip { get; init; }
+
     /// <summary>Where the setting lives ("Standings › Columns › "), stamped when its page is built.</summary>
     internal string TracePath { get; set; } = "";
 
@@ -458,7 +462,8 @@ public sealed class ChipGroupSetting : SettingItem
 }
 
 /// <summary>One entry in a <see cref="ReorderListSetting"/>: its show/hide switch and, for an entry
-/// that carries a second part (a table's iRating and its delta), that part's switch too.</summary>
+/// that carries a second part (a table's position and its car number, an iRating and its delta, a
+/// licence and its points), that part's switch too.</summary>
 public sealed class ReorderListItem : INotifyPropertyChanged
 {
     private bool _isDragging;
@@ -476,6 +481,9 @@ public sealed class ReorderListItem : INotifyPropertyChanged
     public ChipSetting Visible { get; }
 
     public ChipSetting? Companion { get; }
+
+    /// <summary>The companion is a gain or loss, so its chip is led by the table's up and down arrows.</summary>
+    public bool CompanionIsTrend { get; init; }
 
     public string Label => Visible.Label;
 
@@ -965,6 +973,9 @@ public sealed class SettingsGroup : INotifyPropertyChanged
     public string Title { get; }
     public string? Subtitle { get; }
 
+    /// <summary>A sentence about the group shown on hover over its heading.</summary>
+    public string? Tip { get; init; }
+
     /// <summary>The page the group belongs to — a widget's type, so the control panel and the layout
     /// editor fold that widget's groups together.</summary>
     public string? Scope { get; set; }
@@ -1238,4 +1249,8 @@ public sealed class InfoBarSlot(TableSlot slot)
 }
 
 /// <summary>A piece of session info as a chip: its short name, and what it is in full.</summary>
-public sealed record InfoChip(TableInfoElement Element, string Label, string Description);
+public sealed record InfoChip(TableInfoElement Element, string Label, string? Description = null)
+{
+    /// <summary>What the chip says on hover: what it shows, or its own name, which a narrow slot can cut.</summary>
+    public string Tip => Description ?? Label;
+}

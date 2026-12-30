@@ -27,8 +27,8 @@
     <Product>OpenOverlay</Product>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <!-- Velopack needs a custom Main (below, in App.xaml.cs) instead of WPF's own generated one, so
-         it can call VelopackApp.Build().Run() — which handles first-run install hooks and applying
-         pending updates — before any WPF/Application machinery spins up. -->
+         it can call VelopackApp.Build().Run() — which handles the install and update hooks — before
+         any WPF/Application machinery spins up. -->
     <StartupObject>IRacingOverlay.App.App</StartupObject>
   </PropertyGroup>
 

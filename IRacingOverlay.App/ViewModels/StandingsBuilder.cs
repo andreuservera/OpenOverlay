@@ -490,9 +490,19 @@ internal static class StandingsBuilder
 
         // After the chequered flag a finished car keeps its place whatever it does next: drives
         // to the garage, disconnects, or drops out of iRacing's live order.
+        //
+        // That live order places the cars iRacing doesn't send too, but not always: at Spa
+        // (2026-12-12), while a teammate drove and right after a reconnect, CarIdxPosition read 0
+        // for every car out of range. They all dropped out, the table shrank to the ~32 sent cars
+        // and the player read P20 instead of ~P34, in the Relative too, which starts from this
+        // order. The scoring table, a few seconds late, still places such a car.
+        var racingStarted = isRace && !IsBeforeTheGreen(telemetry);
         int OfficialPositionOf(int carIdx) =>
             crossings?.HeldPosition(carIdx) is { } held ? held
-            : positions is not null && carIdx < positions.Length && positions[carIdx] > 0 ? positions[carIdx] : 0;
+            : positions is not null && carIdx < positions.Length && positions[carIdx] > 0 ? positions[carIdx]
+            : racingStarted && (carIdx >= currentLaps.Length || currentLaps[carIdx] < 0) &&
+              results.TryGetValue(carIdx, out var scored) && scored.Position > 0 ? scored.Position
+            : 0;
 
         // Before the green there is no official order yet (CarIdxPosition is 0 for everyone), and
         // laps mean nothing: through the pace laps CarIdxLapCompleted flips between -1 and 0 each
@@ -596,8 +606,36 @@ internal static class StandingsBuilder
             return (crossed.Time - first, lapsDown);
         }
 
+        // The scoring table's gap, put to the class leader: Time and Lap are each car's seconds and
+        // laps behind the overall leader at its last crossing, for every car, sent or not. Preferred
+        // to the gap measured here: iRacing only sends the cars nearest the player, so a class
+        // leader out of range left every gap measured to whichever car of the class happened to be
+        // seen crossing first, a car out of range kept its last gap for hours and laps down came
+        // out short. At Spa (2026-12-12, GTP and GT3) half to nine in ten GT3 gaps were wrong that
+        // way, the player's own reading 53 s for 141 s. The table runs about 3 s behind the line;
+        // until a car has completed a lap in it (every Time reads 0 on the opening lap), the
+        // measurement at the line stands.
+        var tableLeaderByClass = new Dictionary<int, SessionResultPosition>();
+        if (racingStarted)
+        {
+            foreach (var driver in racing)
+            {
+                if (results.TryGetValue(driver.CarIdx, out var scored) && IsTimedInTheTable(scored) &&
+                    (!tableLeaderByClass.TryGetValue(driver.CarClassID, out var best) || scored.Position < best.Position))
+                {
+                    tableLeaderByClass[driver.CarClassID] = scored;
+                }
+            }
+        }
+
+        (double Seconds, int LapsDown)? GapInTheTable(DriverEntry driver) =>
+            results.TryGetValue(driver.CarIdx, out var scored) && IsTimedInTheTable(scored) &&
+            tableLeaderByClass.TryGetValue(driver.CarClassID, out var leader)
+                ? (Math.Max(0, scored.Time - leader.Time), Math.Max(0, scored.Lap - leader.Lap))
+                : null;
+
         var fastestLapByClass = FastestLapByClass(ordered, laps.Best);
-        var iRatingDeltaByCarIdx = EstimateIRatingDeltas(ordered);
+        var iRatingDeltaByCarIdx = EstimateIRatingDeltas(ordered, racing);
         if (iRatingHold is not null)
         {
             iRatingDeltaByCarIdx = iRatingHold.Apply(
@@ -624,7 +662,7 @@ internal static class StandingsBuilder
 
             var bestLapTime = laps.Best(driver.CarIdx);
             var penalties = penaltiesOf(driver.CarIdx);
-            var gap = driver.IsGhost ? (Seconds: double.NaN, LapsDown: 0) : GapAtTheLine(driver);
+            var gap = driver.IsGhost ? (Seconds: double.NaN, LapsDown: 0) : GapInTheTable(driver) ?? GapAtTheLine(driver);
 
             rows.Add(new StandingsRow
             {
@@ -881,9 +919,7 @@ internal static class StandingsBuilder
         telemetry.GetInt(TelemetryVarNames.SessionState) == SessionStateRacing;
 
     /// <summary>Getting in the cars, warming up or on the pace laps: the race hasn't gone green.</summary>
-    private static bool IsBeforeTheGreen(TelemetrySnapshot telemetry) =>
-        telemetry.HasVariable(TelemetryVarNames.SessionState) &&
-        telemetry.GetInt(TelemetryVarNames.SessionState) is > 0 and < SessionStateRacing;
+    private static bool IsBeforeTheGreen(TelemetrySnapshot telemetry) => SessionClock.IsBeforeTheGreen(telemetry);
 
     /// <summary>irsdk_SessionState: 4 = racing.</summary>
     private const int SessionStateRacing = 4;
@@ -984,11 +1020,20 @@ internal static class StandingsBuilder
     /// right now" position, same as the rest of Standings. In multiclass each class is rated as its
     /// own race, as iRacing does: a car only duels the cars of its class, and the field size is its
     /// class's.
+    ///
+    /// Every entrant counts, not only the cars in the table: one that left without completing a lap
+    /// is out of the table but iRacing still rates it, last. Leaving two such cars out at Watkins Glen
+    /// (2026-12-21, 22 GT3s) read -44 for P18 against iRacing's -29, and 10 to 16 points off through
+    /// the second half of the class; counted last, every car that raced came within a point.
     /// </summary>
-    private static Dictionary<int, double> EstimateIRatingDeltas(List<DriverEntry> ordered)
+    /// <param name="ordered">The classified cars, in race order.</param>
+    /// <param name="entrants">Everyone entered; those not in <paramref name="ordered"/> rank last.</param>
+    private static Dictionary<int, double> EstimateIRatingDeltas(List<DriverEntry> ordered, IEnumerable<DriverEntry> entrants)
     {
+        var classified = ordered.Select(d => d.CarIdx).ToHashSet();
+        var field = ordered.Concat(entrants.Where(d => classified.Add(d.CarIdx)));
         var result = new Dictionary<int, double>();
-        foreach (var classField in ordered.GroupBy(d => d.CarClassID))
+        foreach (var classField in field.GroupBy(d => d.CarClassID))
         {
             EstimateClassIRatingDeltas(classField.ToList(), result);
         }
@@ -1100,8 +1145,8 @@ internal static class StandingsBuilder
     /// from appearing twice when the player is running near the front. When the window would run off
     /// either end of the field it slides back inside rather than shrinking, so the widget keeps the
     /// same height whether the player is P1, P12 or last. A separator row goes between the two
-    /// blocks whenever there is a block below the podium at all, so the layout doesn't reshuffle the
-    /// moment a car is skipped or stops being skipped.
+    /// blocks only when cars are skipped there; otherwise the order runs straight on from the podium
+    /// and one more car takes the separator's line, which is as tall, so the height still holds.
     ///
     /// Small sessions degrade cleanly by construction: fewer drivers than the window means the whole
     /// field is listed with nothing padded, and a single-entry session is a single row.
@@ -1243,7 +1288,20 @@ internal static class StandingsBuilder
         var start = anchor - (windowSize - 1) / 2;
         start = Math.Clamp(start, pinned, rows.Count - windowSize);
 
-        display.Add(new StandingsSeparatorRow { SkippedCount = start - pinned });
+        // A separator is as tall as a row, so it has to stand for more than one car: with none skipped
+        // there is no break to show, and a single one is better listed than counted. The line goes to
+        // that car, or to the next one down.
+        var skipped = start - pinned;
+        if (skipped > 1)
+        {
+            display.Add(new StandingsSeparatorRow { SkippedCount = skipped });
+        }
+        else
+        {
+            start = pinned;
+            windowSize = Math.Min(windowSize + 1, rows.Count - pinned);
+        }
+
         for (var i = start; i < start + windowSize; i++)
         {
             display.Add(rows[i]);
@@ -1303,6 +1361,10 @@ internal static class StandingsBuilder
 
         return grid;
     }
+
+    /// <summary>Placed in the scoring table with a lap completed: before that its Time means nothing.</summary>
+    private static bool IsTimedInTheTable(SessionResultPosition scored) =>
+        scored.Position > 0 && scored.LapsComplete > 0 && scored.Time >= 0 && scored.Lap >= 0;
 
     internal static bool IsRaceSession(TelemetrySnapshot telemetry, IracingSessionInfo? session) =>
         (CurrentSession.Entry(telemetry, session)?.SessionType ?? "").Contains("Race", StringComparison.OrdinalIgnoreCase);

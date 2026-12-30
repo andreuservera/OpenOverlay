@@ -6,8 +6,6 @@ namespace IRacingOverlay.App.ControlPanel;
 public sealed record WidgetPreset(string Id, IReadOnlyList<string> Widgets)
 {
     public string Name => Loc.T($"preset.{Id}.name");
-
-    public string Description => Loc.T($"preset.{Id}.description");
 }
 
 /// <summary>
@@ -47,7 +45,7 @@ public static class WidgetPresets
         [WidgetCatalog.FuelCalculator] = (0.80, 0.40),
         [WidgetCatalog.Cockpit] = (0.40, 0.74),
         [WidgetCatalog.PedalTrace] = (0.62, 0.80),
-        [WidgetCatalog.TireInfo] = (0.84, 0.70),
+        [WidgetCatalog.TireInfo] = (0.82, 0.70),
     };
 
     /// <summary>Where a widget starts on a monitor, in desktop WPF units.</summary>

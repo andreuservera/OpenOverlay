@@ -48,7 +48,6 @@ public partial class MainWindow : Window
     private readonly ComponentGuard _lineCrossingGuard;
     private readonly ComponentGuard _estTimeProfileGuard;
     private readonly ComponentGuard _raceFinishGuard;
-    private readonly ComponentGuard _gapAuditGuard;
     private readonly ComponentGuard _penaltyGuard;
     private readonly ComponentGuard _lapLogGuard;
     private readonly ComponentGuard _statusGuard;
@@ -120,7 +119,6 @@ public partial class MainWindow : Window
     private EstTimeProfile _estTimeProfile = new();
     private TimedRaceFinish _raceFinish = new();
     private IRatingEstimateHold _iRatingHold = new();
-    private StandingsGapAudit _gapAudit = new();
     private PenaltyFlagTracker _penaltyTracker = new();
     private int _tickCount;
 
@@ -183,7 +181,6 @@ public partial class MainWindow : Window
         _lineCrossingGuard = _health.CreateGuard("Line crossing timing", _ => _lineCrossings = new());
         _estTimeProfileGuard = _health.CreateGuard("Relative time curve", _ => _estTimeProfile = new());
         _raceFinishGuard = _health.CreateGuard("Race finish estimate", _ => _raceFinish = new());
-        _gapAuditGuard = _health.CreateGuard("Standings gap log", _ => _gapAudit = new());
         _penaltyGuard = _health.CreateGuard("Penalty flag log", _ => _penaltyTracker = new());
         _lapLogGuard = _health.CreateGuard("Lap log", _ => ResetLapHistory());
         ResetLapHistory();
@@ -228,6 +225,8 @@ public partial class MainWindow : Window
         };
 
         _updates = new UpdateService(() => _connection.IsConnected);
+        _updates.Changed += () => Dispatcher.BeginInvoke(() => _healthGuard.Run(RefreshUpdates));
+        _vm.UpdateRequested += OnUpdateRequested;
 
         _uiTimer.Tick += UiTimer_Tick;
         _uiTimer.Start();
@@ -313,6 +312,7 @@ public partial class MainWindow : Window
             GlobalExceptionHandler.StormRecovery = null;
             ShutdownGuard.Step("update service");
             _updates.Dispose();
+            _updatePrompt?.Close();
             ShutdownGuard.Step("hotkeys");
             _hotkeys?.Dispose();
             ShutdownGuard.Step("tray icon");

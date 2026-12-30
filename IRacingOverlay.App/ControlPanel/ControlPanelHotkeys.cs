@@ -173,15 +173,12 @@ public sealed partial class ControlPanelViewModel
             ? Loc.F("hotkeys.toggleNamedLayout", LayoutStore.Get(id)?.Name ?? Loc.T("hotkeys.deletedLayout"))
             : Describe(action);
 
-    private static string? HintFor(string action) => action switch
+    private static string? TipFor(string action) => action switch
     {
         HotkeyActions.ToggleOverlays => Loc.T("hotkeys.floatingWidgetsOnly"),
-        HotkeyActions.ToggleControlPanel => null,
         HotkeyActions.RestartOverlays => Loc.T("hotkeys.clearsRenderingGlitches"),
         HotkeyActions.ResetLayout => Loc.T("hotkeys.offByDefault"),
         HotkeyActions.ToggleLayout => Loc.T("hotkeys.theLayoutChosenIn"),
-        HotkeyActions.NextLayout => Loc.T("hotkeys.switchesStraightToIt"),
-        HotkeyActions.PreviousLayout => Loc.T("hotkeys.switchesStraightToIt"),
         HotkeyActions.EditLayout => Loc.T("hotkeys.theOpenLayoutOr"),
         HotkeyActions.ToggleLiveCoaching => Loc.T("hotkeys.liveCoachingHint"),
         _ => null,
@@ -206,19 +203,22 @@ public sealed partial class ControlPanelViewModel
             Loc.T("hotkeys.overlays"),
             Loc.T("hotkeys.workInAnyApp"));
         var layouts = new SettingsGroup(Loc.T("hotkeys.layouts"), Loc.T("hotkeys.eachLayoutSOwn"));
-        var widgets = new SettingsGroup(Loc.T("hotkeys.widgets"), Loc.T("hotkeys.showOrHideOne"));
+        var widgets = new SettingsGroup(Loc.T("hotkeys.widgets"));
         var coaching = new SettingsGroup(Loc.T("hotkeys.coaching"));
         foreach (var binding in _hotkeys)
         {
             var action = binding.Action;
             var setting = new HotkeySetting(
                 Describe(action),
-                HintFor(action),
+                null,
                 binding.Hotkey,
                 binding.Enabled,
                 hotkey => AssignHotkey(action, hotkey),
                 enabled => UpdateHotkey(action, b => b with { Enabled = enabled }),
-                SetHotkeyRecording);
+                SetHotkeyRecording)
+            {
+                Tip = TipFor(action),
+            };
             setting.SetStatus(_hotkeyFailures.Contains(action) ? HotkeyTakenMessage : null);
             if (!_buildingIndex)
             {

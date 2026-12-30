@@ -33,7 +33,8 @@
             <StackPanel Grid.Column="1" Margin="14,0,0,0">
                 <TextBlock Text="{loc:T updated.updated}" Style="{StaticResource Cp.Eyebrow}" Foreground="{StaticResource Cp.Accent}"/>
                 <TextBlock Text="{Binding Title}" Style="{StaticResource Cp.Title}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Cp.Hint}" Margin="0,4,0,0"/>
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Cp.Hint}" Margin="0,4,0,0"
+                           Visibility="{Binding Subtitle, Converter={StaticResource Cp.EmptyToCollapsed}}"/>
             </StackPanel>
         </Grid>
 

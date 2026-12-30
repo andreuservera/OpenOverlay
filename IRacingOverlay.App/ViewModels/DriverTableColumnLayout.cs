@@ -4,8 +4,9 @@ namespace IRacingOverlay.App.ViewModels;
 /// Where each driver-table column sits and how wide it is, for one column order and set of visible
 /// columns. Header and rows share one 15-slot grid; a cell asks for its slot here instead of naming a
 /// fixed one, so reordering is just a new layout. iRating and its delta are one unit in the order —
-/// they share a badge — so the delta always takes the slot right after the rating. Immutable: the
-/// options build a new one whenever the order or a column's visibility changes.
+/// they share a badge — so the delta always takes the slot right after the rating; so are the position
+/// and the car number, which share a plate. Immutable: the options build a new one whenever the order or a
+/// column's visibility changes.
 /// </summary>
 public sealed class DriverTableColumnLayout
 {
@@ -17,7 +18,6 @@ public sealed class DriverTableColumnLayout
     [
         DriverTableColumn.Position,
         DriverTableColumn.PlacesGained,
-        DriverTableColumn.CarNumber,
         DriverTableColumn.CarBrand,
         DriverTableColumn.CountryFlag,
         DriverTableColumn.Driver,
@@ -32,28 +32,49 @@ public sealed class DriverTableColumnLayout
     ];
 
     private readonly double[] _widths = new double[SlotCount];
+    private readonly bool _licensePoints;
     private readonly int[] _slots = new int[Enum.GetValues<DriverTableColumn>().Length];
 
-    public DriverTableColumnLayout(IReadOnlyList<DriverTableColumn> order, Func<DriverTableColumn, bool> isVisible)
+    /// <param name="licensePoints">Whether the licence shows its points; without them its column narrows.</param>
+    public DriverTableColumnLayout(IReadOnlyList<DriverTableColumn> order, Func<DriverTableColumn, bool> isVisible, bool licensePoints = true)
     {
+        _licensePoints = licensePoints;
         var slot = 0;
         foreach (var column in Normalize(order))
         {
             Place(column, slot++, isVisible);
-            if (column == DriverTableColumn.IRating)
+            if (column == DriverTableColumn.Position)
+            {
+                Place(DriverTableColumn.CarNumber, slot++, isVisible);
+            }
+            else if (column == DriverTableColumn.IRating)
             {
                 Place(DriverTableColumn.IRatingDelta, slot++, isVisible);
             }
         }
+
+        PlateHasNumber = isVisible(DriverTableColumn.CarNumber);
+        PlateLead = _widths[..Position].All(width => width == 0) ? 6 : 2;
+        if (!PlateHasNumber && isVisible(DriverTableColumn.Position))
+        {
+            _widths[Position] = PositionAloneWidth;
+        }
     }
 
-    /// <summary>A usable order from whatever was saved or imported: the delta (which travels with
-    /// the rating), repeats and unknown values are dropped, and any column missing is appended where
-    /// the default order has it.</summary>
+    /// <summary>The position's plate holds the car number too.</summary>
+    public bool PlateHasNumber { get; }
+
+    /// <summary>How far left of its column the plate starts: the row's whole inset when it is the
+    /// first thing on the row.</summary>
+    public double PlateLead { get; }
+
+    /// <summary>A usable order from whatever was saved or imported: the car number and the delta
+    /// (which travel with the position and the rating), repeats and unknown values are dropped, and
+    /// any column missing is appended where the default order has it.</summary>
     public static IReadOnlyList<DriverTableColumn> Normalize(IEnumerable<DriverTableColumn> order)
     {
         var result = order
-            .Where(column => column != DriverTableColumn.IRatingDelta && Enum.IsDefined(column))
+            .Where(column => column is not (DriverTableColumn.CarNumber or DriverTableColumn.IRatingDelta) && Enum.IsDefined(column))
             .Distinct()
             .ToList();
         result.AddRange(DefaultOrder.Where(column => !result.Contains(column)));
@@ -64,11 +85,11 @@ public sealed class DriverTableColumnLayout
     public static double WidthOf(DriverTableColumn column) => column switch
     {
         DriverTableColumn.Position => 28,
-        DriverTableColumn.CarNumber => 40,
+        DriverTableColumn.CarNumber => 44,
         DriverTableColumn.Driver => 146,
         DriverTableColumn.LastPitStop => 76,
         DriverTableColumn.TireCompound => 36,
-        DriverTableColumn.IRating => 40,
+        DriverTableColumn.IRating => 44,
         DriverTableColumn.IRatingDelta => 44,
         DriverTableColumn.License => 44,
         DriverTableColumn.Lap => 44,
@@ -79,6 +100,12 @@ public sealed class DriverTableColumnLayout
         DriverTableColumn.PlacesGained => 34,
         _ => 58,
     };
+
+    /// <summary>The position's width without the car number: room for the class line beside it.</summary>
+    public const double PositionAloneWidth = 42;
+
+    /// <summary>The licence's width with its points hidden: the class letter alone.</summary>
+    public const double LicenseClassWidth = 28;
 
     public int SlotOf(DriverTableColumn column) => _slots[(int)column];
 
@@ -117,6 +144,8 @@ public sealed class DriverTableColumnLayout
     private void Place(DriverTableColumn column, int slot, Func<DriverTableColumn, bool> isVisible)
     {
         _slots[(int)column] = slot;
-        _widths[slot] = isVisible(column) ? WidthOf(column) : 0;
+        _widths[slot] = !isVisible(column) ? 0
+            : column == DriverTableColumn.License && !_licensePoints ? LicenseClassWidth
+            : WidthOf(column);
     }
 }

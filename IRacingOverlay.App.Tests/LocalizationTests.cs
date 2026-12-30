@@ -95,15 +95,13 @@ public partial class LocalizationTests
         List<string> keys =
         [
             .. WidgetCatalog.All.SelectMany(widget => new[] { widget.NameKey, widget.BlurbKey }),
-            .. WidgetPresets.All.SelectMany(preset => new[] { $"preset.{preset.Id}.name", $"preset.{preset.Id}.description" }),
+            .. WidgetPresets.All.Select(preset => $"preset.{preset.Id}.name"),
             .. Enum.GetValues<WidgetCategory>().Select(category => $"nav.section.{WidgetCatalog.HeadingOf(category)}"),
             "nav.section.SETTINGS",
             // The Coaching page words findings, flaws and corner kinds from their names.
-            .. Enum.GetValues<IRacingOverlay.Coaching.Advice.FindingKind>().SelectMany(kind => new[] { $"coaching.advice.{kind}", $"coaching.problem.{kind}" }),
+            .. Enum.GetValues<IRacingOverlay.Coaching.Advice.FindingKind>().Select(kind => $"coaching.advice.{kind}"),
             "coaching.advice.InitialBrakeTooSoft.ramp",
-            "coaching.problem.InitialBrakeTooSoft.ramp",
             "coaching.advice.Coasting.noBraking",
-            "coaching.problem.Coasting.noBraking",
             .. Enum.GetValues<IRacingOverlay.Coaching.Corners.CornerType>().Select(type => $"coaching.type.{type}"),
             .. Enum.GetValues<IRacingOverlay.Coaching.Laps.LapFlaw>().Where(flaw => flaw != 0).Select(flaw => $"coaching.flaw.{flaw}"),
             .. Enum.GetValues<IRacingOverlay.Coaching.Corners.CornerPassFlaw>().Where(flaw => flaw != 0).Select(flaw => $"coaching.flaw.{flaw}"),

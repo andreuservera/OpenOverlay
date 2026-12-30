@@ -27,7 +27,7 @@ public sealed partial class ControlPanelViewModel
     private RelayCommand? _runSetup;
 
     private void AddHomePage() => NavItems.Add(NavItem.ForPage(
-        HomePageKey, "nav.home.title", "nav.home.blurb",
+        HomePageKey, "nav.home.title",
         "M4,11 L12,4 L20,11 V20 H14 V14 H10 V20 H4 Z", "#home"));
 
     private Layout? _homeScreen;
@@ -134,7 +134,7 @@ public sealed partial class ControlPanelViewModel
         var nothingOn = !_slots.Values.Any(slot => slot.IsEnabled);
         var preset = new ActionSetting(
             Loc.T("home.preset"),
-            Loc.T("home.preset.hint"),
+            null,
             Loc.T("home.preset.start"),
             OpenSetupAssistant);
         var quickActions = new SettingsGroup(Loc.T("home.quickActions"));
@@ -146,17 +146,20 @@ public sealed partial class ControlPanelViewModel
         quickActions.With(
             new ActionSetting(
                 Loc.T("toolbar.editMode.move"),
-                Loc.T(_isEditMode ? "home.move.editing" : "home.move.idle"),
+                null,
                 EditModeLabel,
                 () => IsEditMode = !IsEditMode),
             new ActionSetting(
                 Loc.T(_overlaysHidden ? "home.hidden" : "home.hideAll"),
-                Loc.T("home.hide.hint"),
+                null,
                 Loc.T(_overlaysHidden ? "home.showThem" : "home.hide"),
-                () => OverlaysHidden = !OverlaysHidden),
+                () => OverlaysHidden = !OverlaysHidden)
+            {
+                Tip = Loc.T("home.hide.hint"),
+            },
             new ActionSetting(
                 Loc.T("nav.layouts.title"),
-                HasLayouts ? Loc.F("home.layouts.saved", LayoutChoices.Count) : Loc.T("home.layouts.none"),
+                null,
                 Loc.T("home.layouts.open"),
                 () => Navigate(LayoutsPageKey)));
         if (!nothingOn)
@@ -177,10 +180,10 @@ public sealed partial class ControlPanelViewModel
     /// <summary>The layout the toolbar shows, and whether it is on screen: the toolbar names a layout
     /// even while none is open, so "none open" alone left people wondering which one was meant.</summary>
     private InfoSetting LayoutRow() => OpenLayoutName is { } open
-        ? new InfoSetting(Loc.T("home.layout"), Loc.T("home.layout.openHint"), Loc.F("home.layout.openValue", open))
+        ? new InfoSetting(Loc.T("home.layout"), null, Loc.F("home.layout.openValue", open))
         : ToolbarLayout is { } chosen
-            ? new InfoSetting(Loc.T("home.layout"), Loc.T("home.layout.chosenHint"), Loc.F("home.layout.chosenValue", chosen.Name))
-            : new InfoSetting(Loc.T("home.layout"), Loc.T("home.layout.noneHint"), Loc.T("home.layout.none"));
+            ? new InfoSetting(Loc.T("home.layout"), null, Loc.F("home.layout.chosenValue", chosen.Name))
+            : new InfoSetting(Loc.T("home.layout"), null, Loc.T("home.layout.none"));
 
     /// <summary>What would make the overlay look broken while racing, each with its fix.</summary>
     private IEnumerable<SettingItem> Attention()
@@ -325,7 +328,7 @@ public sealed partial class ControlPanelViewModel
         var choices = monitors
             .Select((monitor, index) => new SetupChoice(
                 monitor.FriendlyName,
-                Loc.T(monitor.IsPrimary ? "setup.mainMonitor" : "setup.otherMonitor"),
+                monitor.IsPrimary ? Loc.T("setup.mainMonitor") : null,
                 string.Create(CultureInfo.InvariantCulture, $"{monitor.Width}×{monitor.Height}"),
                 index))
             .ToList();
