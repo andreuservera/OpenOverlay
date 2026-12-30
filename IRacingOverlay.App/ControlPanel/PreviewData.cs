@@ -199,7 +199,7 @@ public static class PreviewData
 
     /// <summary>The Relative table's own rows: the player in the middle, the requested number of
     /// cars each side, gaps measured to the player and signed accordingly. Always mixed-class
-    /// traffic, since that is where Relative earns its keep — and it shows the class bars.</summary>
+    /// traffic, since that is where Relative earns its keep — and it shows the class colours.</summary>
     public static List<object> RelativeRows(int eachSide, PreviewScenario scenario = PreviewScenario.Race)
     {
         var multiClass = IsMulticlass(scenario);
@@ -564,7 +564,7 @@ public enum PreviewScenario
     /// <summary>A race with three classes: the default, and the busiest picture.</summary>
     Race,
 
-    /// <summary>A race with one class: no class bars or class headers.</summary>
+    /// <summary>A race with one class: no class colours or class headers.</summary>
     RaceOneClass,
 
     Practice,

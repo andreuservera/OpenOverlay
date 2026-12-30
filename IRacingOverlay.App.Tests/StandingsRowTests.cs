@@ -42,6 +42,13 @@ public class StandingsRowTests
         Assert.Equal(trend, row.PlacesGainedTrend);
     }
 
+    [Theory]
+    [InlineData("A 4.21", "A")]
+    [InlineData("WC 4.10", "WC")]
+    [InlineData("", "—")]
+    public void LicClassDisplay_IsTheLicenceWithoutItsPoints(string licence, string expected) =>
+        Assert.Equal(expected, Row(licString: licence).LicClassDisplay);
+
     [Fact]
     public void PlacesGained_InMulticlass_CountsPlacesInClass()
     {

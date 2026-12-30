@@ -436,6 +436,8 @@
   "ws.lastPit": "Dernier arrêt",
   "ws.tire": "Pneu",
   "ws.srSafetyRating": "Safety Rating",
+  "ws.licensePoints": "Points",
+  "ws.licensePointsHint": "Le nombre après la classe : 4.21 dans A 4.21",
   "ws.lap": "Tour",
   "ws.best": "Meilleur",
   "ws.last": "Dernier",

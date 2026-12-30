@@ -27,6 +27,7 @@ internal static class DriverTableOptionsStore
     private const string ShowSessionTimeKey = "ShowSessionTime";
     private const string NameFormatKey = "NameFormat";
     private const string UppercaseSurnameKey = "UppercaseSurname";
+    private const string LicensePointsKey = "LicensePoints";
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -83,6 +84,8 @@ internal static class DriverTableOptionsStore
 
     public static void SaveUppercaseSurname(DriverTable table, bool isEnabled) => Set(table, UppercaseSurnameKey, isEnabled ? 1 : 0);
 
+    public static void SaveLicensePoints(DriverTable table, bool isVisible) => Set(table, LicensePointsKey, isVisible ? 1 : 0);
+
     public static void SaveColumnOrder(DriverTable table, IReadOnlyList<DriverTableColumn> order)
     {
         Load();
@@ -121,6 +124,7 @@ internal static class DriverTableOptionsStore
         _cache[Key(options.Table, ShowClassSofKey)] = options.ShowClassSof ? 1 : 0;
         _cache[Key(options.Table, NameFormatKey)] = (int)options.NameFormat;
         _cache[Key(options.Table, UppercaseSurnameKey)] = options.UppercaseSurname ? 1 : 0;
+        _cache[Key(options.Table, LicensePointsKey)] = options.ShowLicensePoints ? 1 : 0;
 
         SettingsFile.WriteJson(FilePath, _cache);
     }
@@ -156,6 +160,7 @@ internal static class DriverTableOptionsStore
         options.ShowClassSof = Get(options.Table, ShowClassSofKey, 0) != 0;
         options.NameFormat = (DriverNameFormat)Get(options.Table, NameFormatKey, (int)DriverNameFormat.Auto);
         options.UppercaseSurname = Get(options.Table, UppercaseSurnameKey, 0) != 0;
+        options.ShowLicensePoints = Get(options.Table, LicensePointsKey, 1) != 0;
 
         options.FocusSize = Get(options.Table, FocusSizeKey, options.Table == DriverTable.Standings
             ? DriverTableOptions.DefaultStandingsFocusSize

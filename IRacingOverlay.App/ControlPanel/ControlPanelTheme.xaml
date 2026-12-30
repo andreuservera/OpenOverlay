@@ -558,8 +558,9 @@
         </Setter>
     </Style>
 
-    <!-- A column's companion switch inside its row (iRating's gain / loss): the chip shape, smaller,
-         led by the table's own up and down arrows so it says what it adds. Off, the arrows go grey. -->
+    <!-- A column's companion switch inside its row (iRating's gain / loss, the licence's points): the
+         chip shape, smaller. A gain or loss (Tag True) is led by the table's own up and down arrows so
+         it says what it adds. Off, the arrows go grey. -->
     <Style x:Key="Cp.CompanionChip" TargetType="ToggleButton">
         <Setter Property="FontFamily" Value="{DynamicResource Theme.FontFamily}"/>
         <Setter Property="FontSize" Value="{StaticResource Cp.Size.Small}"/>
@@ -588,6 +589,11 @@
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                            <Setter TargetName="Up" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Down" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Chrome" Property="Padding" Value="10,0"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource Cp.BorderStrong}"/>
                             <Setter Property="Foreground" Value="{StaticResource Cp.TextSoft}"/>
@@ -1901,7 +1907,7 @@
                            Foreground="{StaticResource Cp.Text}" VerticalAlignment="Center"/>
                 <ToggleButton x:Name="CompanionChip" Grid.Column="2" Style="{StaticResource Cp.CompanionChip}" Margin="0,0,10,0"
                               Content="{Binding Companion.Label}" IsChecked="{Binding Companion.Value, Mode=TwoWay}"
-                              ToolTip="{loc:T cp.theEstimatedIratingGain}"/>
+                              Tag="{Binding CompanionIsTrend}" ToolTip="{Binding Companion.Hint}"/>
                 <CheckBox Grid.Column="3" Style="{StaticResource Cp.Switch}"
                           IsChecked="{Binding Visible.Value, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
             </Grid>

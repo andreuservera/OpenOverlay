@@ -436,6 +436,8 @@
   "ws.lastPit": "Last pit",
   "ws.tire": "Tire",
   "ws.srSafetyRating": "Safety Rating",
+  "ws.licensePoints": "Points",
+  "ws.licensePointsHint": "The number after the class: 4.21 in A 4.21",
   "ws.lap": "Lap",
   "ws.best": "Best",
   "ws.last": "Last",

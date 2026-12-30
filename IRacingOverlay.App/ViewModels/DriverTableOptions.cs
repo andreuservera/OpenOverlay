@@ -84,6 +84,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     private bool _showIRatingDelta = true;
     private bool _iRatingAtStake = true;
     private bool _showLicense = true;
+    private bool _showLicensePoints = true;
     private bool _showLap = true;
     private bool _showLastLap = true;
     private bool _showBestLap = true;
@@ -181,6 +182,14 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     {
         get => _showLicense;
         set => SetField(ref _showLicense, value);
+    }
+
+    /// <summary>The safety rating's points after the licence class ("A 4.21"). Off, the column shows
+    /// the class alone and narrows to it.</summary>
+    public bool ShowLicensePoints
+    {
+        get => _showLicensePoints;
+        set => SetField(ref _showLicensePoints, value);
     }
 
     public bool ShowLap
@@ -444,7 +453,7 @@ public sealed class DriverTableOptions : INotifyPropertyChanged
     /// <summary>Each column's slot and width for the current order and visibility; what the header
     /// and the rows bind their grid to.</summary>
     public DriverTableColumnLayout Columns => _columns ??= new DriverTableColumnLayout(
-        _columnOrder, column => column == DriverTableColumn.IRatingDelta ? ShowsIRatingDelta : IsVisible(column));
+        _columnOrder, column => column == DriverTableColumn.IRatingDelta ? ShowsIRatingDelta : IsVisible(column), ShowLicensePoints);
 
     public bool IsVisible(DriverTableColumn column) => column switch
     {

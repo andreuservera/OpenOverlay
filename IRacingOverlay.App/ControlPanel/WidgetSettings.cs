@@ -129,18 +129,36 @@ public static class WidgetSettings
     private static ReorderListSetting ColumnList(DriverTableOptions options, WidgetSettingsContext context) => new(
         Loc.T("ws.columns"),
         null,
-        options.ColumnOrder.Select(column => column == DriverTableColumn.IRating
-            ? new ReorderListItem(
-                column,
-                Column("iRating", DriverTableColumn.IRating, options, context),
-                Column(Loc.T("ws.gainLoss"), DriverTableColumn.IRatingDelta, options, context))
-            : new ReorderListItem(column, Column(ColumnLabel(column), column, options, context))),
+        options.ColumnOrder.Select(column => new ReorderListItem(
+            column,
+            Column(ColumnLabel(column), column, options, context),
+            column switch
+            {
+                DriverTableColumn.IRating => Column(
+                    Loc.T("ws.gainLoss"), DriverTableColumn.IRatingDelta, options, context, Loc.T("cp.theEstimatedIratingGain")),
+                DriverTableColumn.License => LicensePoints(options, context),
+                _ => null,
+            })
+        {
+            CompanionIsTrend = column == DriverTableColumn.IRating,
+        }),
         order =>
         {
             options.ColumnOrder = order.Cast<DriverTableColumn>().ToList();
             context.Persist(() => DriverTableOptionsStore.SaveColumnOrder(options.Table, options.ColumnOrder));
         },
-        DriverTableColumnLayout.DefaultOrder.Cast<Enum>());
+        DriverTableColumnLayout.DefaultOrder.Cast<Enum>(),
+        order => DriverTableColumnLayout.Normalize(order.Cast<DriverTableColumn>()).Cast<Enum>());
+
+    private static ChipSetting LicensePoints(DriverTableOptions options, WidgetSettingsContext context) => new(
+        Loc.T("ws.licensePoints"),
+        Loc.T("ws.licensePointsHint"),
+        options.ShowLicensePoints,
+        value =>
+        {
+            options.ShowLicensePoints = value;
+            context.Persist(() => DriverTableOptionsStore.SaveLicensePoints(options.Table, value));
+        });
 
     private static string ColumnLabel(DriverTableColumn column) => column switch
     {
@@ -161,8 +179,8 @@ public static class WidgetSettings
         _ => Loc.T("ws.gap"),
     };
 
-    private static ChipSetting Column(string label, DriverTableColumn column, DriverTableOptions options, WidgetSettingsContext context) =>
-        new(label, null, options.IsVisible(column), isVisible =>
+    private static ChipSetting Column(string label, DriverTableColumn column, DriverTableOptions options, WidgetSettingsContext context, string? hint = null) =>
+        new(label, hint, options.IsVisible(column), isVisible =>
         {
             options.SetVisible(column, isVisible);
             context.Persist(() => DriverTableOptionsStore.SaveColumn(options.Table, column, isVisible));

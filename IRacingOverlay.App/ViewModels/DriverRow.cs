@@ -141,6 +141,9 @@ public abstract class DriverRow
 
     protected int RankInOwnRace => IsMultiClass ? ClassPosition : Position;
 
+    /// <summary>The colour of the row's class mark; empty with a single class, which needs none.</summary>
+    public string ClassMarkColor => IsMultiClass ? ClassColor : "";
+
     public string CarNumberDisplay => string.IsNullOrWhiteSpace(CarNumber) ? "—" : CarNumber;
 
     /// <summary>iRacing reports -1 for a car that isn't on track and has nothing scored, which is
@@ -183,6 +186,9 @@ public abstract class DriverRow
         : "—";
 
     public string LicStringDisplay => string.IsNullOrWhiteSpace(LicString) ? "—" : LicString;
+
+    /// <summary>The licence class alone ("A"), for the column without its points.</summary>
+    public string LicClassDisplay => string.IsNullOrWhiteSpace(LicString) ? "—" : LicString.Trim().Split(' ')[0];
 
     // iRacing's own license-bar colors: Rookie red, D orange, C yellow, B green, A blue, Pro purple.
     // Falls back to gray for a blank/unrecognized license string rather than guessing.
