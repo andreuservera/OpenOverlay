@@ -123,7 +123,7 @@
                     </StackPanel>
                     <Grid x:Name="RefuelCell" Grid.Column="1" MinWidth="96"
                           Visibility="{Binding Options.ShowRefuel, ElementName=Root, Converter={StaticResource BoolToVis}}">
-                        <w:CornerPlate x:Name="RefuelPlate"/>
+                        <w:SlantedPlate x:Name="RefuelPlate"/>
                         <StackPanel Margin="22,7,12,7">
                             <TextBlock x:Name="RefuelCaption" Text="{loc:T fuel.refuel}" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
                             <TextBlock x:Name="RefuelLine" Style="{StaticResource FooterValue}" HorizontalAlignment="Right">

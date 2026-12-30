@@ -63,6 +63,10 @@ public sealed class TrackInfoState
 
     public const int TrackUsageLevelCount = 8;
 
+    /// <summary>Every state on the scale as <see cref="TrackUsageDisplay"/> words it, in the current
+    /// language: what the bar keeps room for.</summary>
+    public static string[] TrackUsageTexts => Enumerable.Range(0, UsageScale.Length).Select(index => Loc.T($"trackInfo.usage.{index}")).ToArray();
+
     /// <summary>Null for states outside the scale, such as "carry over", so the bar stays empty
     /// rather than implying a level iRacing never reported.</summary>
     public int? TrackUsageLevel

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using IRacingOverlay.App.Overlay;
@@ -26,7 +27,11 @@ public partial class TrackInfoPanel : UserControl
         nameof(Options), typeof(TrackInfoOptions), typeof(TrackInfoPanel),
         new PropertyMetadata(new TrackInfoOptions(), (d, e) => ((TrackInfoPanel)d).OnOptionsChanged(e)));
 
+    // How far a plate's cut leans into it at the bar's height.
+    private const double PlateCut = 8;
+
     private readonly Dictionary<TrackInfoField, FrameworkElement> _fields;
+    private readonly List<StackPanel> _stretches = [];
 
     public TrackInfoPanel()
     {
@@ -44,6 +49,8 @@ public partial class TrackInfoPanel : UserControl
             [TrackInfoField.Lap] = FieldLap,
         };
         PropertyChangedEventManager.AddHandler(Options, OnOptionChanged, string.Empty);
+        // The track usage's room depends on the language's own words for it.
+        PropertyChangedEventManager.AddHandler(Loc.Instance, OnLanguageChanged, string.Empty);
         LayoutBar();
         Loaded += (_, _) => HoldWidths();
     }
@@ -55,27 +62,64 @@ public partial class TrackInfoPanel : UserControl
     /// shrinks moves everything after it, and can't be placed against anything else on screen. The
     /// dashes shown without data get the same room, so the widget is the same size either way.
     /// </summary>
-    private (TextBlock Text, string[] Widest)[] HeldReadings =>
+    private (TextBlock Text, Run? Unit, string[] Widest)[] HeldReadings =>
     [
-        (AirTempText, ["-88.8°F", "-88.8°C"]),
-        (TrackTempText, ["-88.8°F", "-88.8°C"]),
-        (WindText, ["88.8 km/h WNW", "88.8 mph WNW"]),
-        (HumidityText, ["100%"]),
-        (TrackUsageText, ["MODERATELY HIGH"]),
-        (TimeRemainingText, ["8:88:88"]),
-        (LapText, ["88/~88.8", "888/888"]),
+        (AirTempText, AirTempUnit, ["-88.8°F", "-88.8°C"]),
+        (TrackTempText, TrackTempUnit, ["-88.8°F", "-88.8°C"]),
+        (WindText, WindUnit, ["88.8 km/h WNW", "88.8 mph WNW"]),
+        (HumidityText, HumidityUnit, ["100%"]),
+        (TrackUsageText, null, TrackInfoState.TrackUsageTexts),
+        (TimeRemainingText, null, ["8:88:88"]),
+        (LapText, LapUnit, ["88/~88.8", "888/888"]),
     ];
 
     private void HoldWidths()
     {
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        foreach (var (text, widest) in HeldReadings)
+        foreach (var (text, unit, widest) in HeldReadings)
         {
-            var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
-            text.MinWidth = widest.Max(sample => new FormattedText(
-                sample, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, text.FontSize, Brushes.White, pixelsPerDip)
-                .WidthIncludingTrailingWhitespace);
+            var figure = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+            if (unit is null)
+            {
+                text.MinWidth = widest.Max(sample => Width(sample, figure, text.FontSize));
+                continue;
+            }
+
+            var quiet = new Typeface(unit.FontFamily, unit.FontStyle, unit.FontWeight, unit.FontStretch);
+            text.MinWidth = widest.Max(sample =>
+            {
+                var (value, suffix, rest) = Split(sample);
+                return Width(value, figure, text.FontSize) + Width(suffix, quiet, unit.FontSize) + Width(rest, figure, text.FontSize);
+            });
         }
+
+        double Width(string sample, Typeface typeface, double size) => new FormattedText(
+            sample, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, size, Brushes.White, pixelsPerDip)
+            .WidthIncludingTrailingWhitespace;
+    }
+
+    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (IsLoaded)
+        {
+            HoldWidths();
+        }
+    }
+
+    /// <summary>A reading as its figure, what goes quieter after it (the unit, or the lap's total) and
+    /// anything that follows: "13", " km/h", " ESE".</summary>
+    private static (string Value, string Unit, string After) Split(string reading)
+    {
+        var end = 0;
+        while (end < reading.Length && (char.IsAsciiDigit(reading[end]) || reading[end] is '.' or '-' or '—'))
+        {
+            end++;
+        }
+
+        var next = reading.LastIndexOf(' ');
+        return next > end
+            ? (reading[..end], reading[end..next], reading[next..])
+            : (reading[..end], reading[end..], "");
     }
 
     public TrackInfoOptions Options
@@ -84,22 +128,70 @@ public partial class TrackInfoPanel : UserControl
         set => SetValue(OptionsProperty, value);
     }
 
-    /// <summary>Puts the visible fields into the bar in the options' order, with a separator
-    /// wherever the group changes (see <see cref="TrackInfoOptions.Bar"/>).</summary>
+    /// <summary>Puts the visible fields into the bar in the options' order. Neighbours of one group
+    /// share a stretch of it with a rule between them; the track and session's stretches, and the
+    /// timing's, are plates, so a field looks the same wherever it goes.</summary>
     private void LayoutBar()
     {
-        Bar.Children.Clear();
-        foreach (var (field, _) in Options.Bar())
+        foreach (var cells in _stretches)
         {
-            if (Bar.Children.Count > 0)
+            cells.Children.Clear();
+        }
+
+        _stretches.Clear();
+        Bar.Children.Clear();
+
+        var fields = Options.Bar().Select(cell => cell.Field).ToList();
+        var afterPlate = false;
+        for (var i = 0; i < fields.Count;)
+        {
+            var group = TrackInfoOptions.GroupOf(fields[i]);
+            var stretch = fields.Skip(i).TakeWhile(field => TrackInfoOptions.GroupOf(field) == group).ToList();
+            var onPlate = group != TrackInfoGroup.Conditions;
+            var cells = Cells(stretch, onPlate ? "PlateSeparator" : "Surface.Divider");
+            _stretches.Add(cells);
+
+            var isFirst = i == 0;
+            i += stretch.Count;
+            var isLast = i == fields.Count;
+            if (onPlate)
             {
-                Bar.Children.Add(new Rectangle { Style = (Style)FindResource("BarSeparator") });
+                // Room for the cuts; a plate right after another shares that one's.
+                cells.Margin = new Thickness(isFirst || afterPlate ? 0 : PlateCut, 0, isLast ? 0 : PlateCut, 0);
+                var plate = new SlantedPlate
+                {
+                    Style = (Style)FindResource("FieldPlate"),
+                    CutsLeft = !isFirst,
+                    CutsRight = !isLast,
+                    FollowsPlate = afterPlate,
+                };
+                Bar.Children.Add(new Grid { Children = { plate, cells } });
+            }
+            else
+            {
+                Bar.Children.Add(cells);
+            }
+
+            afterPlate = onPlate;
+        }
+    }
+
+    private StackPanel Cells(IReadOnlyList<TrackInfoField> fields, string separator)
+    {
+        var cells = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var field in fields)
+        {
+            if (cells.Children.Count > 0)
+            {
+                cells.Children.Add(new Rectangle { Style = (Style)FindResource("BarSeparator"), Fill = (Brush)FindResource(separator) });
             }
 
             var element = _fields[field];
             element.Margin = CellPadding;
-            Bar.Children.Add(element);
+            cells.Children.Add(element);
         }
+
+        return cells;
     }
 
     private void OnOptionsChanged(DependencyPropertyChangedEventArgs e)
@@ -124,15 +216,15 @@ public partial class TrackInfoPanel : UserControl
     {
         TrackNameText.Text = state.TrackNameDisplay;
         SessionLabelText.Text = state.SessionLabelDisplay;
-        AirTempText.Text = state.AirTempDisplay;
+        (AirTempValue.Text, AirTempUnit.Text, _) = Split(state.AirTempDisplay);
         SkyIcon.Condition = state.Condition;
-        TrackTempText.Text = state.TrackTempDisplay;
-        WindText.Text = state.WindDisplay;
-        HumidityText.Text = state.HumidityDisplay;
+        (TrackTempValue.Text, TrackTempUnit.Text, _) = Split(state.TrackTempDisplay);
+        (WindValue.Text, WindUnit.Text, WindFrom.Text) = Split(state.WindDisplay);
+        (HumidityValue.Text, HumidityUnit.Text, _) = Split(state.HumidityDisplay);
         TrackUsageText.Text = state.TrackUsageDisplay;
         SetUsageBar(state.TrackUsageLevel);
         TimeRemainingText.Text = state.TimeRemainingDisplay;
-        LapText.Text = state.LapDisplay;
+        (LapValue.Text, LapUnit.Text, _) = Split(state.LapDisplay);
     }
 
     private void SetUsageBar(int? level)
@@ -149,7 +241,7 @@ public partial class TrackInfoPanel : UserControl
 
         for (var i = 0; i < TrackUsageBar.Children.Count; i++)
         {
-            ((Rectangle)TrackUsageBar.Children[i]).Fill = i < filled ? fill : UsageEmpty;
+            ((Path)TrackUsageBar.Children[i]).Fill = i < filled ? fill : UsageEmpty;
         }
     }
 }

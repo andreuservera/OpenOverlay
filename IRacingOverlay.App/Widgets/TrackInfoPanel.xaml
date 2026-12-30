@@ -7,7 +7,9 @@
              xmlns:ov="clr-namespace:IRacingOverlay.App.Overlay">
     <!-- The fields are laid out by the code-behind, in the order and with the visibility the
          options give: a separator wherever neighbouring fields belong to different groups (track
-         and session, conditions, timing), and a field's gap to the one before it otherwise. -->
+         and session, conditions, timing), and a field's gap to the one before it otherwise. The
+         track and session, and the timing, always sit on a slanted plate, wherever the order puts
+         them: where you are and how long is left are what the eye looks for first. -->
     <UserControl.Resources>
         <!-- One line of readings (docs/widgets-style.md §7): each a muted caption in capitals then
              its value, every reading in its own cell with a 1px rule on its left, so the eye can
@@ -28,13 +30,28 @@
             <Setter Property="Width" Value="1"/>
             <Setter Property="Fill" Value="{StaticResource Surface.Divider}"/>
         </Style>
-        <Style x:Key="UsageSegment" TargetType="Rectangle">
-            <Setter Property="Width" Value="5"/>
-            <Setter Property="Height" Value="12"/>
-            <Setter Property="RadiusX" Value="1"/>
-            <Setter Property="RadiusY" Value="1"/>
-            <Setter Property="Margin" Value="0,0,2,0"/>
+        <!-- On a plate, which is the divider's own colour. -->
+        <SolidColorBrush x:Key="PlateSeparator" Color="#3A424E"/>
+        <!-- The unit after a figure, and the lap's total after your lap: on its baseline, quieter. -->
+        <Style x:Key="UnitRun" TargetType="Run">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{StaticResource Text.Muted}"/>
+        </Style>
+        <!-- Slanted, like the cockpit's shift lights. -->
+        <Style x:Key="UsageSegment" TargetType="Path">
+            <Setter Property="Data" Value="M4,0 L9.5,0 L5.5,12 L0,12 Z"/>
+            <Setter Property="Margin" Value="0,0,-2,0"/>
             <Setter Property="Fill" Value="{StaticResource Surface.Track}"/>
+        </Style>
+        <Style x:Key="FieldPlate" TargetType="w:SlantedPlate">
+            <Setter Property="RoundsTop" Value="True"/>
+            <Style.Triggers>
+                <!-- With the header on, the panel's top corners are the header's. -->
+                <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="RoundsTop" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
     <!-- The cells carry their own padding. The header is off unless switched on: the bar is one line. -->
@@ -43,7 +60,18 @@
             <!-- The circuit, after the live dot. Capped + trimmed: an unusually long circuit name
                  would otherwise push the session clock off the right-hand end. -->
             <StackPanel x:Name="FieldTrackName" Style="{StaticResource BarField}">
-                <Control Template="{StaticResource LiveIndicator}" Margin="0,0,6,0" Focusable="False" IsTabStop="False"/>
+                <Control Template="{StaticResource LiveIndicator}" Margin="0,0,6,0" Focusable="False" IsTabStop="False">
+                    <Control.Style>
+                        <Style TargetType="Control">
+                            <Style.Triggers>
+                                <!-- The header has one of its own. -->
+                                <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Control.Style>
+                </Control>
                 <TextBlock x:Name="TrackNameText" Text="—" Style="{StaticResource BarValue}" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <TextBlock x:Name="SessionLabelText" Text="—" Style="{StaticResource BarValue}" Foreground="{StaticResource Text.Secondary}"/>
@@ -52,38 +80,38 @@
             <StackPanel x:Name="FieldAirTemp" Style="{StaticResource BarField}" ToolTip="{loc:T trackInfo.airTemperature}">
                 <TextBlock Text="{loc:T trackInfo.airShort}" Style="{StaticResource BarCaption}"/>
                 <w:WeatherIcon x:Name="SkyIcon" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,5,0"
-                               SunBrush="{StaticResource State.Warning}" MoonBrush="{StaticResource Text.Primary}"
+                               SunBrush="{StaticResource State.Accent}" MoonBrush="{StaticResource Text.Primary}"
                                CloudBrush="{StaticResource Text.Secondary}" CloudShadeBrush="{StaticResource Text.Muted}"
                                RainBrush="{StaticResource State.Info}"/>
-                <TextBlock x:Name="AirTempText" Text="—" Style="{StaticResource BarValue}"/>
+                <TextBlock x:Name="AirTempText" Style="{StaticResource BarValue}"><Run x:Name="AirTempValue" Text="—"/><Run x:Name="AirTempUnit" Text="" Style="{StaticResource UnitRun}"/></TextBlock>
             </StackPanel>
 
             <StackPanel x:Name="FieldTrackTemp" Style="{StaticResource BarField}" ToolTip="{loc:T trackInfo.trackTemperature}">
                 <TextBlock Text="{loc:T trackInfo.trackShort}" Style="{StaticResource BarCaption}"/>
-                <TextBlock x:Name="TrackTempText" Text="—" Style="{StaticResource BarValue}"/>
+                <TextBlock x:Name="TrackTempText" Style="{StaticResource BarValue}"><Run x:Name="TrackTempValue" Text="—"/><Run x:Name="TrackTempUnit" Text="" Style="{StaticResource UnitRun}"/></TextBlock>
             </StackPanel>
 
             <StackPanel x:Name="FieldWind" Style="{StaticResource BarField}" ToolTip="{loc:T trackInfo.wind}">
                 <TextBlock Text="{loc:T trackInfo.windShort}" Style="{StaticResource BarCaption}"/>
-                <TextBlock x:Name="WindText" Text="—" Style="{StaticResource BarValue}"/>
+                <TextBlock x:Name="WindText" Style="{StaticResource BarValue}"><Run x:Name="WindValue" Text="—"/><Run x:Name="WindUnit" Text="" Style="{StaticResource UnitRun}"/><Run x:Name="WindFrom" Text=""/></TextBlock>
             </StackPanel>
 
             <StackPanel x:Name="FieldHumidity" Style="{StaticResource BarField}" ToolTip="{loc:T trackInfo.relativeHumidity}">
                 <TextBlock Text="{loc:T trackInfo.humidityShort}" Style="{StaticResource BarCaption}"/>
-                <TextBlock x:Name="HumidityText" Text="—" Style="{StaticResource BarValue}"/>
+                <TextBlock x:Name="HumidityText" Style="{StaticResource BarValue}"><Run x:Name="HumidityValue" Text="—"/><Run x:Name="HumidityUnit" Text="" Style="{StaticResource UnitRun}"/></TextBlock>
             </StackPanel>
 
             <StackPanel x:Name="FieldTrackUsage" Style="{StaticResource BarField}">
                 <TextBlock Text="{loc:T trackInfo.usage}" Style="{StaticResource BarCaption}"/>
                 <StackPanel x:Name="TrackUsageBar" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,7,0">
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}"/>
-                    <Rectangle Style="{StaticResource UsageSegment}" Margin="0"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}"/>
+                    <Path Style="{StaticResource UsageSegment}" Margin="0"/>
                 </StackPanel>
                 <TextBlock x:Name="TrackUsageText" Text="—" Style="{StaticResource BarValue}"/>
             </StackPanel>
@@ -95,7 +123,7 @@
 
             <StackPanel x:Name="FieldLap" Style="{StaticResource BarField}">
                 <TextBlock Text="{loc:T trackInfo.lap}" Style="{StaticResource BarCaption}"/>
-                <TextBlock x:Name="LapText" Text="—" Style="{StaticResource BarValue}"/>
+                <TextBlock x:Name="LapText" Style="{StaticResource BarValue}"><Run x:Name="LapValue" Text="—"/><Run x:Name="LapUnit" Text="" Style="{StaticResource UnitRun}"/></TextBlock>
             </StackPanel>
         </StackPanel>
     </ov:WidgetFrame>
