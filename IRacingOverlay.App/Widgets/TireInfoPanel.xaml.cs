@@ -20,16 +20,16 @@ public partial class TireInfoPanel : UserControl
     }
 
     // iRacing only refreshes these figures in the pit stall, but a new corner object arrives every
-    // tick; handing it over anyway rebinds and redraws the card for nothing. Compared on exactly what
-    // CornerTemplate shows, so a corner whose numbers do change is never left stale.
-    private static void Show(ContentControl slot, TireCornerInfo next)
+    // tick; handing it over anyway redraws the tread for nothing. Compared on exactly what
+    // TireTread shows, so a corner whose numbers do change is never left stale.
+    private static void Show(TireTread slot, TireCornerInfo next)
     {
-        if (slot.Content is TireCornerInfo shown && SameDisplay(shown, next))
+        if (slot.Corner is { } shown && SameDisplay(shown, next))
         {
             return;
         }
 
-        slot.Content = next;
+        slot.Corner = next;
     }
 
     private static bool SameDisplay(TireCornerInfo a, TireCornerInfo b) =>

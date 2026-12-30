@@ -1,110 +1,33 @@
 <UserControl x:Class="IRacingOverlay.App.Widgets.TireInfoPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:IRacingOverlay.App.ViewModels"
              x:Name="Root"
              xmlns:ov="clr-namespace:IRacingOverlay.App.Overlay"
+             xmlns:w="clr-namespace:IRacingOverlay.App.Widgets"
              xmlns:loc="clr-namespace:IRacingOverlay.App.Localization">
-    <UserControl.Resources>
-        <!-- One corner: the tread seen flat, split in its three zones (left, centre, right). The
-             readings are the widget, so they get the room: the tread left, in percent, sits large
-             inside its zone, and the temperature under it. Each zone also fills from the bottom with
-             the tread it has left, faint enough for the figure over it to stay the brightest thing.
-             The four corners are the same template. -->
-        <Style x:Key="ZoneTemp" TargetType="TextBlock" BasedOn="{StaticResource DataCell}">
-            <Setter Property="FontSize" Value="{StaticResource Type.Value}"/>
-            <Setter Property="LineHeight" Value="{StaticResource Line.Value}"/>
-            <Setter Property="FontFamily" Value="{DynamicResource Theme.NumericFontFamily}"/>
-            <Setter Property="Foreground" Value="{StaticResource Text.Primary}"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,2,0,0"/>
-        </Style>
-        <Style x:Key="ZoneWear" TargetType="TextBlock" BasedOn="{StaticResource DataCell}">
-            <Setter Property="FontSize" Value="{StaticResource Type.ValueLarge}"/>
-            <Setter Property="LineHeight" Value="{StaticResource Line.ValueLarge}"/>
-            <Setter Property="FontFamily" Value="{DynamicResource Theme.NumericFontFamily}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-        </Style>
-        <!-- One tread zone: bare rubber where the tread is gone; the 2px gaps between zones are
-             the grooves. -->
-        <Style x:Key="TreadZone" TargetType="Border">
-            <Setter Property="Background" Value="#262D37"/>
-            <Setter Property="Height" Value="48"/>
-            <Setter Property="Margin" Value="1,0"/>
-        </Style>
-        <Style x:Key="TreadFill" TargetType="Border">
-            <Setter Property="Opacity" Value="0.28"/>
-            <Setter Property="RenderTransformOrigin" Value="0.5,1"/>
-        </Style>
-
-        <DataTemplate x:Key="CornerTemplate" DataType="{x:Type vm:TireCornerInfo}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="38"/>
-                    <ColumnDefinition Width="38"/>
-                    <ColumnDefinition Width="38"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <Border Grid.Column="0" CornerRadius="5,1,1,5" Style="{StaticResource TreadZone}">
-                    <Grid>
-                        <Border CornerRadius="5,1,1,5" Background="{Binding WearLeftColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource TreadFill}">
-                            <Border.RenderTransform>
-                                <ScaleTransform ScaleY="{Binding WearLeftFill, Mode=OneTime}"/>
-                            </Border.RenderTransform>
-                        </Border>
-                        <TextBlock Text="{Binding WearLeftDisplay, Mode=OneTime}" Foreground="{Binding WearLeftColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource ZoneWear}"/>
-                    </Grid>
-                </Border>
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding TempLeftDisplay, Mode=OneTime}" Style="{StaticResource ZoneTemp}"/>
-
-                <Border Grid.Column="1" CornerRadius="1" Style="{StaticResource TreadZone}">
-                    <Grid>
-                        <Border CornerRadius="1" Background="{Binding WearMiddleColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource TreadFill}">
-                            <Border.RenderTransform>
-                                <ScaleTransform ScaleY="{Binding WearMiddleFill, Mode=OneTime}"/>
-                            </Border.RenderTransform>
-                        </Border>
-                        <TextBlock Text="{Binding WearMiddleDisplay, Mode=OneTime}" Foreground="{Binding WearMiddleColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource ZoneWear}"/>
-                    </Grid>
-                </Border>
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TempMiddleDisplay, Mode=OneTime}" Style="{StaticResource ZoneTemp}"/>
-
-                <Border Grid.Column="2" CornerRadius="1,5,5,1" Style="{StaticResource TreadZone}">
-                    <Grid>
-                        <Border CornerRadius="1,5,5,1" Background="{Binding WearRightColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource TreadFill}">
-                            <Border.RenderTransform>
-                                <ScaleTransform ScaleY="{Binding WearRightFill, Mode=OneTime}"/>
-                            </Border.RenderTransform>
-                        </Border>
-                        <TextBlock Text="{Binding WearRightDisplay, Mode=OneTime}" Foreground="{Binding WearRightColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}" Style="{StaticResource ZoneWear}"/>
-                    </Grid>
-                </Border>
-                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding TempRightDisplay, Mode=OneTime}" Style="{StaticResource ZoneTemp}"/>
-            </Grid>
-        </DataTemplate>
-    </UserControl.Resources>
     <ov:WidgetFrame Padding="12,9" Title="{loc:T widget.TireInfo.name}">
-        <StackPanel>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+        <!-- The car from above, nose up: its four treads (TireTread), joined by the two axles and the
+             line of the chassis between them. -->
+        <Grid HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="9"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-                <ContentControl x:Name="LFCorner" Grid.Row="0" Grid.Column="0" Margin="0,2,7,8" ContentTemplate="{StaticResource CornerTemplate}" Focusable="False"/>
-                <ContentControl x:Name="RFCorner" Grid.Row="0" Grid.Column="1" Margin="7,2,0,8" ContentTemplate="{StaticResource CornerTemplate}" Focusable="False"/>
-                <ContentControl x:Name="LRCorner" Grid.Row="1" Grid.Column="0" Margin="0,2,7,0" ContentTemplate="{StaticResource CornerTemplate}" Focusable="False"/>
-                <ContentControl x:Name="RRCorner" Grid.Row="1" Grid.Column="1" Margin="7,2,0,0" ContentTemplate="{StaticResource CornerTemplate}" Focusable="False"/>
-            </Grid>
-        </StackPanel>
+            <!-- Axles at mid-tread (48 high, from the top of each row). -->
+            <Path Grid.Column="1" Grid.RowSpan="3" Data="M1,24 H15 M8,24 V104 M1,104 H15" Margin="0,2,0,0"
+                  Stroke="#3A424E" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+            <w:TireTread x:Name="LFCorner" Margin="0,2,0,0"/>
+            <w:TireTread x:Name="RFCorner" Grid.Column="2" Margin="0,2,0,0" IsRightSide="True"/>
+            <w:TireTread x:Name="LRCorner" Grid.Row="2"/>
+            <w:TireTread x:Name="RRCorner" Grid.Row="2" Grid.Column="2" IsRightSide="True"/>
+        </Grid>
     </ov:WidgetFrame>
 </UserControl>
