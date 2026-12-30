@@ -20,11 +20,8 @@ public sealed class WindCompass : FrameworkElement
     private static readonly (string Letter, double Bearing)[] Cardinals = [("N", 0), ("E", 90), ("S", 180), ("W", 270)];
     private static readonly ConcurrentDictionary<(string, double, Brush), FormattedText> LetterCache = new();
 
-    // The car, in units of its own length, centred on the origin with the nose at -Y.
+    // The car's length, as a share of the dial.
     private const double CarLength = 0.34;
-    private const double CarHalfWidth = 0.31;
-    private static readonly Geometry CarBody = CreateCarBody();
-    private static readonly Geometry CarWheels = CreateCarWheels();
 
     public static readonly DependencyProperty WindAngleProperty = Register(nameof(WindAngle), 0.0);
     public static readonly DependencyProperty CompassAngleProperty = Register(nameof(CompassAngle), 0.0);
@@ -125,8 +122,8 @@ public sealed class WindCompass : FrameworkElement
 
         var length = size * CarLength;
         dc.PushTransform(new MatrixTransform(length, 0, 0, length, center.X, center.Y));
-        dc.DrawGeometry(LetterBrush, null, CarWheels);
-        dc.DrawGeometry(CarBrush, null, CarBody);
+        dc.DrawGeometry(LetterBrush, null, TopDownCar.Wheels);
+        dc.DrawGeometry(CarBrush, null, TopDownCar.Body);
         dc.Pop();
 
         if (_windTarget is not null)
@@ -190,56 +187,9 @@ public sealed class WindCompass : FrameworkElement
     {
         var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
         var length = size * CarLength;
-        var acrossSide = Math.Abs(sin) > 1e-6 ? (CarHalfWidth * length) / Math.Abs(sin) : double.MaxValue;
+        var acrossSide = Math.Abs(sin) > 1e-6 ? (TopDownCar.HalfWidth * length) / Math.Abs(sin) : double.MaxValue;
         var acrossEnd = Math.Abs(cos) > 1e-6 ? (0.5 * length) / Math.Abs(cos) : double.MaxValue;
         return Math.Min(acrossSide, acrossEnd);
-    }
-
-    // Top-down race car: body with the windscreen and rear window cut out so the panel shows through
-    // them, and a rear wing on two struts spanning past the wheels.
-    private static Geometry CreateCarBody()
-    {
-        var windows = new GeometryGroup();
-        windows.Children.Add(Polygon(new(-0.19, -0.2), new(0.19, -0.2), new(0.16, -0.05), new(-0.16, -0.05)));
-        windows.Children.Add(Polygon(new(-0.16, 0.14), new(0.16, 0.14), new(0.18, 0.25), new(-0.18, 0.25)));
-        var car = new GeometryGroup { FillRule = FillRule.Nonzero };
-        car.Children.Add(new CombinedGeometry(
-            GeometryCombineMode.Exclude,
-            new RectangleGeometry(new Rect(-0.23, -0.5, 0.46, 0.88), 0.14, 0.16),
-            windows));
-        car.Children.Add(new RectangleGeometry(new Rect(-0.11, 0.36, 0.05, 0.06)));
-        car.Children.Add(new RectangleGeometry(new Rect(0.06, 0.36, 0.05, 0.06)));
-        car.Children.Add(new RectangleGeometry(new Rect(-CarHalfWidth, 0.41, CarHalfWidth * 2, 0.09), 0.02, 0.02));
-        car.Freeze();
-        return car;
-    }
-
-    private static Geometry CreateCarWheels()
-    {
-        var wheels = new GeometryGroup();
-        foreach (var x in (double[])[-0.29, 0.17])
-        {
-            foreach (var y in (double[])[-0.38, 0.1])
-            {
-                wheels.Children.Add(new RectangleGeometry(new Rect(x, y, 0.12, 0.2), 0.03, 0.03));
-            }
-        }
-
-        wheels.Freeze();
-        return wheels;
-    }
-
-    private static Geometry Polygon(params Point[] points)
-    {
-        var geometry = new StreamGeometry();
-        using (var g = geometry.Open())
-        {
-            g.BeginFigure(points[0], true, true);
-            g.PolyLineTo(points[1..], true, false);
-        }
-
-        geometry.Freeze();
-        return geometry;
     }
 
     /// <summary>A point on a circle, angle in degrees clockwise from straight up.</summary>
