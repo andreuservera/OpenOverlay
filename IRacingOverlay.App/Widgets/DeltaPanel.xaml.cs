@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,28 +9,51 @@ namespace IRacingOverlay.App.Widgets;
 
 public partial class DeltaPanel : UserControl
 {
-    private static readonly Brush Neutral = StatePalette.TextPrimary; // no data at all
-    private static readonly Brush Green = StatePalette.Positive;
-    private static readonly Brush Red = StatePalette.Negative;
-    private static readonly Brush GainWash = Wash(StatePalette.PositiveColor);
-    private static readonly Brush LossWash = Wash(StatePalette.NegativeColor);
+    public static readonly DependencyProperty OptionsProperty = DependencyProperty.Register(
+        nameof(Options), typeof(DeltaOptions), typeof(DeltaPanel),
+        new PropertyMetadata(new DeltaOptions(), (d, e) => ((DeltaPanel)d).OnOptionsChanged(e)));
+
+    // At full strength; the wash's opacity is what follows the bar.
+    private static readonly Brush AheadWash = Wash(StatePalette.PositiveColor);
+    private static readonly Brush BehindWash = Wash(StatePalette.NegativeColor);
+
+    private DeltaState _state = DeltaState.Empty;
 
     public DeltaPanel()
     {
         InitializeComponent();
     }
 
-    public void UpdateState(DeltaState state)
+    public DeltaOptions Options
     {
-        LabelText.Text = state.ReferenceLabel;
-        DeltaText.Text = state.Display;
-        DeltaText.Foreground = !state.IsValid ? Neutral : BrushForRate(state.RateOfChange);
-        StateWash.Background = !state.IsValid ? null : state.RateOfChange < 0 ? GainWash : LossWash;
+        get => (DeltaOptions)GetValue(OptionsProperty);
+        set => SetValue(OptionsProperty, value);
     }
 
-    // Gaining on the reference lap -> green, losing -> red.
-    private static Brush BrushForRate(double rateOfChange) => rateOfChange < 0 ? Green : Red;
+    public void UpdateState(DeltaState state)
+    {
+        _state = state;
+        LabelText.Text = state.ReferenceLabel;
+        DeltaText.Text = state.Display;
+        DeltaText.Foreground = state.Standing switch
+        {
+            < 0 => StatePalette.Positive,
+            > 0 => StatePalette.Negative,
+            _ => StatePalette.TextPrimary, // dead even, or no data at all
+        };
+        ShowAmount();
+    }
 
+    // How much of the limit the delta is, on the bar and in the strength of the background's colour.
+    private void ShowAmount()
+    {
+        var fill = _state.BarFill(Options.BarLimitSeconds);
+        Bar.Fill = fill;
+        StateWash.Background = fill > 0 ? AheadWash : BehindWash;
+        StateWash.Opacity = Math.Abs(fill);
+    }
+
+    // Rising from the foot, so the caption at the top stays on the dark background.
     private static Brush Wash(Color color)
     {
         var brush = new LinearGradientBrush
@@ -45,4 +69,22 @@ public partial class DeltaPanel : UserControl
         brush.Freeze();
         return brush;
     }
+
+    private void OnOptionsChanged(DependencyPropertyChangedEventArgs e)
+    {
+        // Weak, so a thrown-away preview panel isn't kept alive by the long-lived shared options.
+        if (e.OldValue is DeltaOptions old)
+        {
+            PropertyChangedEventManager.RemoveHandler(old, OnOptionChanged, string.Empty);
+        }
+
+        if (e.NewValue is DeltaOptions current)
+        {
+            PropertyChangedEventManager.AddHandler(current, OnOptionChanged, string.Empty);
+        }
+
+        ShowAmount();
+    }
+
+    private void OnOptionChanged(object? sender, PropertyChangedEventArgs e) => ShowAmount();
 }

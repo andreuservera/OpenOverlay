@@ -85,8 +85,8 @@ flags, fuel calculator, incidents, delta, cockpit and pedals all on one screen:
 - **Cockpit** — gear, speed, RPM, ABS, fuel, inputs, water/oil temperature, brake bias, traction
   control, incidents and delta, in the order you choose, with optional shift lights and proximity
   radar bars showing the cars alongside.
-- **Delta** — live gap to your session best, all-time personal best or optimal lap, on a panel
-  that turns green while you gain time and red while you lose it.
+- **Delta** — live gap to your session best, all-time personal best or optimal lap, green
+  while you are ahead of it and red while you are behind, with a bar whose limit you choose.
 - **Fuel calculator** — fuel left, last/average/min/max use per lap, laps remaining, fuel to the
   finish and how much to add at the next stop; works in timed races, ignores refuels and out-laps,
   and lets you choose, group and reorder its cells, horizontally or vertically.

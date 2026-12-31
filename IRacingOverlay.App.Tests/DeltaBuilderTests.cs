@@ -95,7 +95,7 @@ public class DeltaBuilderTests
 
         var state = DeltaBuilder.Build(snapshot, DeltaReference.SessionBest);
 
-        Assert.Equal("-0.256", state.Display);
+        Assert.Equal("\u22120.256", state.Display);
     }
 
     [Fact]
@@ -110,49 +110,62 @@ public class DeltaBuilderTests
         Assert.Equal("+0.812", state.Display);
     }
 
-    [Fact]
-    public void Build_RateOfChangePresent_IsReadRegardlessOfDeltaSign()
+    [Theory]
+    [InlineData(-1.0f, 0.4f, -1)] // ahead, though losing time right now: still green
+    [InlineData(-1.0f, -0.4f, -1)]
+    [InlineData(0.3f, -0.4f, 1)] // behind, though gaining: still red
+    [InlineData(0.3f, 0.4f, 1)]
+    [InlineData(0f, 0.4f, 0)]
+    public void Standing_FollowsTheSignOfTheDelta_NotItsRateOfChange(float delta, float rate, int expected)
     {
         var builder = new SyntheticMemoryBuilder();
         builder.AddVar("LapDeltaToSessionBestLap", IrsdkVarType.Float);
         builder.AddVar("LapDeltaToSessionBestLap_DD", IrsdkVarType.Float);
         var snapshot = TestSnapshotFactory.Build(builder, w =>
         {
-            w.SetFloat("LapDeltaToSessionBestLap", 0.3f); // behind overall
-            w.SetFloat("LapDeltaToSessionBestLap_DD", -0.2f); // but currently gaining
+            w.SetFloat("LapDeltaToSessionBestLap", delta);
+            w.SetFloat("LapDeltaToSessionBestLap_DD", rate);
         });
 
-        var state = DeltaBuilder.Build(snapshot, DeltaReference.SessionBest);
-
-        Assert.Equal(-0.2, state.RateOfChange, precision: 3);
+        Assert.Equal(expected, DeltaBuilder.Build(snapshot, DeltaReference.SessionBest).Standing);
     }
 
     [Fact]
-    public void Build_RateOfChangeMissing_DefaultsToZero()
+    public void Standing_WithNoValidDelta_IsNeutral()
     {
-        var builder = new SyntheticMemoryBuilder();
-        builder.AddVar("LapDeltaToSessionBestLap", IrsdkVarType.Float);
-        var snapshot = TestSnapshotFactory.Build(builder, w => w.SetFloat("LapDeltaToSessionBestLap", 0.1f));
+        var state = new DeltaState { DeltaSeconds = -0.5, IsValid = false, ReferenceLabel = "" };
 
-        var state = DeltaBuilder.Build(snapshot, DeltaReference.SessionBest);
+        Assert.Equal(0, state.Standing);
+    }
 
-        Assert.Equal(0, state.RateOfChange);
+    [Theory]
+    [InlineData(-0.5, 1, 0.5)] // ahead: towards the right
+    [InlineData(0.5, 1, -0.5)]
+    [InlineData(-0.5, 2, 0.25)]
+    [InlineData(-3, 1, 1)] // past the limit: full, no further
+    [InlineData(3, 1, -1)]
+    [InlineData(0, 1, 0)]
+    public void BarFill_IsTheShareOfTheLimit_AndStopsAtIt(double delta, double limit, double expected)
+    {
+        var state = new DeltaState { DeltaSeconds = delta, IsValid = true, ReferenceLabel = "" };
+
+        Assert.Equal(expected, state.BarFill(limit), precision: 6);
     }
 
     [Fact]
-    public void Build_OptimalLapReference_ReadsItsOwnRateVariable()
+    public void BarFill_WithNoValidDelta_IsEmpty()
     {
-        var builder = new SyntheticMemoryBuilder();
-        builder.AddVar("LapDeltaToOptimalLap", IrsdkVarType.Float);
-        builder.AddVar("LapDeltaToOptimalLap_DD", IrsdkVarType.Float);
-        var snapshot = TestSnapshotFactory.Build(builder, w =>
-        {
-            w.SetFloat("LapDeltaToOptimalLap", -0.1f);
-            w.SetFloat("LapDeltaToOptimalLap_DD", 0.15f);
-        });
+        var state = new DeltaState { DeltaSeconds = -0.5, IsValid = false, ReferenceLabel = "" };
 
-        var state = DeltaBuilder.Build(snapshot, DeltaReference.OptimalLap);
+        Assert.Equal(0, state.BarFill(1));
+    }
 
-        Assert.Equal(0.15, state.RateOfChange, precision: 3);
+    [Theory]
+    [InlineData(0, DeltaOptions.MinBarLimitSeconds)]
+    [InlineData(2.5, 2.5)]
+    [InlineData(500, DeltaOptions.MaxBarLimitSeconds)]
+    public void BarLimit_StaysWithinItsRange(double set, double expected)
+    {
+        Assert.Equal(expected, new DeltaOptions { BarLimitSeconds = set }.BarLimitSeconds);
     }
 }

@@ -83,7 +83,7 @@ public static class WidgetSettings
         WidgetCatalog.PedalTrace => [PedalTraceElements(context)],
         WidgetCatalog.Weather => [WeatherElements(context), WeatherDisplay(context), WeatherAdvanced(context)],
         WidgetCatalog.TrackInfo => [TrackInfoElements(context)],
-        WidgetCatalog.Delta => [DeltaReferenceGroup(context)],
+        WidgetCatalog.Delta => [DeltaBehavior(context)],
         WidgetCatalog.Radar => [RadarBehavior(context)],
         _ => [],
     };
@@ -730,17 +730,32 @@ public static class WidgetSettings
 
     // ===== Delta =====
 
-    /// <summary>Never saved for the individual widget (it starts every run at the session best), so
-    /// there is nothing to persist; a layout still keeps its own choice.</summary>
-    private static SettingsGroup DeltaReferenceGroup(WidgetSettingsContext context) => new SettingsGroup(Behavior)
-        .With(new SegmentedSetting(
-            Loc.T("ws.compareAgainst"),
-            null,
-            [Loc.T("ws.sessionBest"), Loc.T("ws.personalBest"), Loc.T("ws.optimalLap")],
-            (int)context.Delta.Reference,
-            index =>
-            {
-                context.Delta.Reference = (DeltaReference)index;
-                context.Persist(() => { });
-            }));
+    /// <summary>The reference lap is never saved for the individual widget (it starts every run at
+    /// the session best), so there is nothing to persist for it; a layout still keeps its own choice.</summary>
+    private static SettingsGroup DeltaBehavior(WidgetSettingsContext context) => new SettingsGroup(Behavior)
+        .With(
+            new SegmentedSetting(
+                Loc.T("ws.compareAgainst"),
+                null,
+                [Loc.T("ws.sessionBest"), Loc.T("ws.personalBest"), Loc.T("ws.optimalLap")],
+                (int)context.Delta.Reference,
+                index =>
+                {
+                    context.Delta.Reference = (DeltaReference)index;
+                    context.Persist(() => { });
+                }),
+            new NumberSetting(
+                Loc.T("ws.barLimit"),
+                null,
+                context.Delta.BarLimitSeconds,
+                DeltaOptions.MinBarLimitSeconds,
+                DeltaOptions.MaxBarLimitSeconds,
+                0.25,
+                "0.##",
+                "s",
+                value =>
+                {
+                    context.Delta.BarLimitSeconds = value;
+                    context.Persist(() => DeltaOptionsStore.Save(context.Delta));
+                }));
 }

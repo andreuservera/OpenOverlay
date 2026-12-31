@@ -15,4 +15,6 @@ public partial class DeltaWidget : OverlayWindowBase
     }
 
     public void UpdateState(DeltaState state) => _panel.UpdateState(state);
+
+    public void SetOptions(DeltaOptions options) => _panel.Options = options;
 }

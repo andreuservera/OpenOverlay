@@ -117,20 +117,13 @@ internal static class TelemetryVarNames
     /// </summary>
     public const string DeltaToSessionBestLap = "LapDeltaToSessionBestLap";
     public const string DeltaToSessionBestLapOk = "LapDeltaToSessionBestLap_OK";
-    /// <summary>Rate of change of the delta itself (seconds of gap per second of real time) — negative
-    /// means currently gaining on the reference lap, positive means currently losing ground, near-zero
-    /// means holding steady. Used to drive delta-display color intensity independent of the raw
-    /// delta's own sign.</summary>
-    public const string DeltaToSessionBestLapRate = "LapDeltaToSessionBestLap_DD";
     /// <summary>Despite the plain name, this is the driver's personal best across *all* past
     /// sessions (career-wide), not just the current one — confirmed via community documentation.</summary>
     public const string DeltaToBestLap = "LapDeltaToBestLap";
     public const string DeltaToBestLapOk = "LapDeltaToBestLap_OK";
-    public const string DeltaToBestLapRate = "LapDeltaToBestLap_DD";
     /// <summary>Delta to a theoretical lap built from the driver's own best individual sector times.</summary>
     public const string DeltaToOptimalLap = "LapDeltaToOptimalLap";
     public const string DeltaToOptimalLapOk = "LapDeltaToOptimalLap_OK";
-    public const string DeltaToOptimalLapRate = "LapDeltaToOptimalLap_DD";
 
     public const string FuelLevel = "FuelLevel";
     public const string FuelLevelPct = "FuelLevelPct";

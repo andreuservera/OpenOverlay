@@ -54,8 +54,7 @@ public sealed record WidgetConfigPersistence(
         WeatherOptionsStore.Save,
         TrackInfoOptionsStore.Save,
         FuelCalculatorOptionsStore.Save,
-        // The Delta reference is deliberately never saved for the individual widget.
-        _ => { },
+        DeltaOptionsStore.Save,
         PedalTraceOptionsStore.Save,
         RadarOptionsStore.Save);
 }
@@ -588,13 +587,21 @@ internal sealed class FuelCalculatorConfigCodec(FuelCalculatorOptions options, A
     protected override void OnChanged(JsonObject before, JsonObject after) => persist(options);
 }
 
-/// <summary>Which lap the Delta measures against. Not saved for the individual widget, but a layout
-/// keeps its own choice and applies it while open.</summary>
+/// <summary>Which lap the Delta measures against, and how much time fills its bar. The lap is not
+/// saved for the individual widget, but a layout keeps its own choice and applies it while open.</summary>
 internal sealed class DeltaConfigCodec(DeltaOptions options, Action<DeltaOptions> persist) : WidgetConfigCodec(WidgetCatalog.Delta)
 {
-    public override JsonObject Read() => new() { ["reference"] = Name(options.Reference) };
+    public override JsonObject Read() => new()
+    {
+        ["reference"] = Name(options.Reference),
+        ["barLimitSeconds"] = options.BarLimitSeconds,
+    };
 
-    protected override void Assign(JsonObject config) => Set<DeltaReference>(config, "reference", value => options.Reference = value);
+    protected override void Assign(JsonObject config)
+    {
+        Set<DeltaReference>(config, "reference", value => options.Reference = value);
+        Set<double>(config, "barLimitSeconds", value => options.BarLimitSeconds = value);
+    }
 
     protected override void OnChanged(JsonObject before, JsonObject after) => persist(options);
 }

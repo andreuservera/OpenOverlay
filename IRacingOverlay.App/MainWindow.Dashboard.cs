@@ -53,6 +53,7 @@ public partial class MainWindow
         dashboard.SetFlagOptions(_vm.FlagOptions);
         dashboard.SetCockpitOptions(_vm.CockpitOptions);
         dashboard.SetFuelCalculatorOptions(_vm.FuelCalculatorOptions);
+        dashboard.SetDeltaOptions(_vm.DeltaOptions);
         dashboard.Closed += (_, _) =>
         {
             // Closed with Alt+F4: a closed window can't be shown again, so the next toggle builds a new one.

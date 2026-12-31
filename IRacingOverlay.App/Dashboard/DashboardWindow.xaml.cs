@@ -114,6 +114,8 @@ public partial class DashboardWindow : Window
 
     public void SetCockpitOptions(CockpitOptions options) => _cockpitPanel.Options = options;
 
+    public void SetDeltaOptions(DeltaOptions options) => _deltaPanel.Options = options;
+
     public void SetFuelCalculatorOptions(FuelCalculatorOptions options) => _fuelCalculatorPanel.Options = options;
 
     // Dashboard has no edit/drag mode of its own — unlike the floating FlagWidget, it always shows

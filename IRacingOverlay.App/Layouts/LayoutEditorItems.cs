@@ -41,6 +41,7 @@ public sealed class EditorWidgetItem : INotifyPropertyChanged
             _targets.Cockpit,
             _targets.Weather,
             _targets.TrackInfo,
+            _targets.Delta,
             _targets.PedalTrace);
         Panel = PanelFactory.Create(widget.Type, Options);
         if (Panel is FrameworkElement element)

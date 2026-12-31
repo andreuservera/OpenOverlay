@@ -293,7 +293,6 @@ public static class PreviewData
     public static DeltaState Delta() => new()
     {
         DeltaSeconds = -0.184,
-        RateOfChange = -0.06,
         IsValid = true,
         ReferenceLabel = Loc.T("delta.vsSessionBest"),
     };

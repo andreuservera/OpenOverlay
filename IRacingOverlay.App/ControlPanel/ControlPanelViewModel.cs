@@ -53,6 +53,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
         TrackInfoOptionsStore.ApplyTo(TrackInfoOptions);
         PedalTraceOptionsStore.ApplyTo(PedalTraceOptions);
         RadarOptionsStore.ApplyTo(RadarOptions);
+        DeltaOptionsStore.ApplyTo(DeltaOptions);
         CockpitOptionsStore.ApplyTo(CockpitOptions);
         _dashboardTheme = DashboardThemeStore.Get();
         _criticalRefreshIndex = CriticalRefreshStore.Get();
@@ -571,7 +572,7 @@ public sealed partial class ControlPanelViewModel : INotifyPropertyChanged
         WidgetCatalog.Cockpit => Configured(new CockpitWidget(), w => w.SetOptions(CockpitOptions)),
         WidgetCatalog.Flag => Configured(new FlagWidget(), w => w.SetOptions(FlagOptions)),
         WidgetCatalog.TireInfo => new TireInfoWidget(),
-        WidgetCatalog.Delta => new DeltaWidget(),
+        WidgetCatalog.Delta => Configured(new DeltaWidget(), w => w.SetOptions(DeltaOptions)),
         WidgetCatalog.PedalTrace => Configured(new PedalTraceWidget(), w => w.SetOptions(PedalTraceOptions)),
         WidgetCatalog.Incident => new IncidentWidget(),
         WidgetCatalog.TrackInfo => Configured(new TrackInfoWidget(), w => w.SetOptions(TrackInfoOptions)),

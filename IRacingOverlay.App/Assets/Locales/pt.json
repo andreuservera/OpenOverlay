@@ -547,6 +547,7 @@
   "ws.sessionBest": "Melhor da sessão",
   "ws.personalBest": "Melhor pessoal",
   "ws.optimalLap": "Volta ideal",
+  "ws.barLimit": "Limite da barra (±)",
   "preset.Essential.name": "Essencial",
   "preset.Complete.name": "Completo",
   "preset.Streamer.name": "Streamer",

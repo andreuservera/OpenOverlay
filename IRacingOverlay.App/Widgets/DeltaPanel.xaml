@@ -3,18 +3,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:IRacingOverlay.App.Localization"
              x:Name="Root"
+             xmlns:w="clr-namespace:IRacingOverlay.App.Widgets"
              xmlns:ov="clr-namespace:IRacingOverlay.App.Overlay">
-    <!-- Horizontal padding rebalanced against the larger delta numeral, so the panel keeps its
-         original footprint. -->
-    <ov:WidgetFrame Title="{loc:T widget.Delta.name}">
+    <ov:WidgetFrame Title="{loc:T widget.Delta.name}" Padding="12,8,12,11">
         <Grid>
-            <!-- Gain/loss wash rising from the bottom edge: readable in peripheral vision. -->
-            <Border x:Name="StateWash" CornerRadius="{DynamicResource Theme.PanelCornerRadius}"/>
-            <StackPanel HorizontalAlignment="Center" Margin="11.5,10">
-                <TextBlock x:Name="LabelText" Text="{loc:T delta.vsSessionBest}" Style="{StaticResource PanelTitle}"
-                           HorizontalAlignment="Center" Margin="0,0,0,4"/>
+            <!-- The background takes the colour as the bar fills. Out to the panel's edges: the negative
+                 margin undoes the padding. -->
+            <Border x:Name="StateWash" Margin="-12,-8,-12,-11" CornerRadius="{DynamicResource Theme.PanelCornerRadius}"
+                    Opacity="0" IsHitTestVisible="False"/>
+            <!-- Wide enough for a delta past ten seconds, so the panel never resizes as the number changes. -->
+            <StackPanel MinWidth="164">
+                <TextBlock x:Name="LabelText" Text="{loc:T delta.vsSessionBest}" Style="{StaticResource ColumnHeader}"
+                           HorizontalAlignment="Center"/>
                 <TextBlock x:Name="DeltaText" Text="—" Style="{StaticResource DisplayValue}"
                            HorizontalAlignment="Center"/>
+                <w:DeltaBar x:Name="Bar" Height="9" Margin="0,5,0,0"/>
             </StackPanel>
         </Grid>
     </ov:WidgetFrame>

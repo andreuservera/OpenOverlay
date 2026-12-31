@@ -15,6 +15,7 @@ public sealed record PreviewOptions(
     CockpitOptions? Cockpit = null,
     WeatherOptions? Weather = null,
     TrackInfoOptions? TrackInfo = null,
+    DeltaOptions? Delta = null,
     PedalTraceOptions? PedalTrace = null,
     PreviewScenario Scenario = PreviewScenario.Race);
 
@@ -32,7 +33,7 @@ public static class PanelFactory
         WidgetCatalog.Cockpit => new CockpitPanel { Options = options.Cockpit ?? new CockpitOptions() },
         WidgetCatalog.Flag => new FlagPanel { Options = options.Flag ?? new FlagOptions() },
         WidgetCatalog.TireInfo => new TireInfoPanel(),
-        WidgetCatalog.Delta => new DeltaPanel(),
+        WidgetCatalog.Delta => new DeltaPanel { Options = options.Delta ?? new DeltaOptions() },
         WidgetCatalog.PedalTrace => new PedalTracePanel { Options = options.PedalTrace ?? new PedalTraceOptions() },
         WidgetCatalog.Incident => new IncidentPanel(),
         WidgetCatalog.TrackInfo => new TrackInfoPanel { Options = options.TrackInfo ?? new TrackInfoOptions() },

@@ -32,6 +32,7 @@ public partial class WidgetPreview : UserControl
     private CockpitOptions? _cockpitOptions;
     private WeatherOptions? _weatherOptions;
     private TrackInfoOptions? _trackInfoOptions;
+    private DeltaOptions? _deltaOptions;
     private PedalTraceOptions? _pedalTraceOptions;
     private PreviewSettings? _settings;
 
@@ -67,6 +68,7 @@ public partial class WidgetPreview : UserControl
         CockpitOptions cockpitOptions,
         WeatherOptions weatherOptions,
         TrackInfoOptions trackInfoOptions,
+        DeltaOptions deltaOptions,
         PedalTraceOptions pedalTraceOptions,
         PreviewSettings settings)
     {
@@ -91,6 +93,8 @@ public partial class WidgetPreview : UserControl
         // The weather panel follows its options itself, so no rebuild subscription is needed.
         _weatherOptions = weatherOptions;
         _trackInfoOptions = trackInfoOptions;
+        // The delta panel redraws its bar from its options.
+        _deltaOptions = deltaOptions;
         // The pedal panel lays itself out again from its options, like the track info bar.
         _pedalTraceOptions = pedalTraceOptions;
         // Previews show sample data in whatever units iRacing last reported.
@@ -257,6 +261,7 @@ public partial class WidgetPreview : UserControl
         _cockpitOptions,
         _weatherOptions,
         _trackInfoOptions,
+        _deltaOptions,
         _pedalTraceOptions,
         _settings?.Scenario ?? PreviewScenario.Race);
 }

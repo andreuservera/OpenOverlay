@@ -63,7 +63,7 @@ public class CockpitFiguresTests
             Rpm = 0,
             LeftProximity = ProximitySide.None,
             RightProximity = ProximitySide.None,
-            Delta = new DeltaState { DeltaSeconds = seconds, RateOfChange = 0, IsValid = true, ReferenceLabel = "" },
+            Delta = new DeltaState { DeltaSeconds = seconds, IsValid = true, ReferenceLabel = "" },
         };
 
         Assert.Equal(expected, CockpitModules.Of(CockpitModule.Delta).Read(state).Value);

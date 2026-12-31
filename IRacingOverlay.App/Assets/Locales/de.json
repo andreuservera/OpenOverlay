@@ -547,6 +547,7 @@
   "ws.sessionBest": "Session-Bestzeit",
   "ws.personalBest": "Persönliche Bestzeit",
   "ws.optimalLap": "Optimale Runde",
+  "ws.barLimit": "Balkengrenze (±)",
   "preset.Essential.name": "Basis",
   "preset.Complete.name": "Komplett",
   "preset.Streamer.name": "Streamer",
