@@ -461,7 +461,7 @@ public sealed class CockpitDashboard : FrameworkElement
         var start = 0.0;
         if (vertical && span > widest)
         {
-            // Past the width of the Pedal trace's bars they keep it, against the label's side.
+            // Past their widest they stay at it, against the label's side.
             span = widest;
             start = area.Width - (bars.Count * span) - ((bars.Count - 1) * gap);
         }

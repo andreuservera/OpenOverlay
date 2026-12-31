@@ -493,6 +493,7 @@ internal sealed class PedalTraceConfigCodec(PedalTraceOptions options, Action<Pe
         ["showSteering"] = options.ShowSteering,
         ["showTrace"] = options.ShowTrace,
         ["showPedals"] = options.ShowPedals,
+        ["traceSeconds"] = options.TraceSeconds,
         ["elementOrder"] = new JsonArray(options.ElementOrder.Select(element => (JsonNode)Name(element)).ToArray()),
     };
 
@@ -503,6 +504,7 @@ internal sealed class PedalTraceConfigCodec(PedalTraceOptions options, Action<Pe
         Set<bool>(config, "showSteering", value => options.ShowSteering = value);
         Set<bool>(config, "showTrace", value => options.ShowTrace = value);
         Set<bool>(config, "showPedals", value => options.ShowPedals = value);
+        Set<int>(config, "traceSeconds", value => options.TraceSeconds = value);
         // As the driver tables' column order: unknown names skipped, missing blocks keep their place.
         if (config["elementOrder"] is JsonArray order)
         {

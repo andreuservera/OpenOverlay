@@ -95,8 +95,16 @@ public partial class WidgetPreview : UserControl
         _trackInfoOptions = trackInfoOptions;
         // The delta panel redraws its bar from its options.
         _deltaOptions = deltaOptions;
-        // The pedal panel lays itself out again from its options, like the track info bar.
+        // The pedal panel lays itself out again from its options, like the track info bar; only the
+        // span of its trace is in the data.
         _pedalTraceOptions = pedalTraceOptions;
+        pedalTraceOptions.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PedalTraceOptions.TraceSeconds))
+            {
+                Refresh();
+            }
+        };
         // Previews show sample data in whatever units iRacing last reported.
         Units.CurrentChanged += Refresh;
 

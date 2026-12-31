@@ -354,10 +354,13 @@ public static class PreviewData
     };
 
     /// <summary>One braking event followed by full throttle, with ABS biting in the middle of the
-    /// stop — the exact shape the trace exists to let you study, rather than a flat line.</summary>
-    public static PedalTraceState PedalTrace()
+    /// stop — the exact shape the trace exists to let you study, rather than a flat line. It takes five
+    /// seconds, and comes round again on a longer trace.</summary>
+    public static PedalTraceState PedalTrace(int seconds = PedalTraceOptions.DefaultTraceSeconds)
     {
-        const int samples = 160;
+        const int samplesPerSecond = 32;
+        const double eventSeconds = 5;
+        var samples = seconds * samplesPerSecond;
         var throttle = new double[samples];
         var brake = new double[samples];
         var clutch = new double[samples];
@@ -365,7 +368,9 @@ public static class PreviewData
 
         for (var i = 0; i < samples; i++)
         {
-            var t = i / (double)(samples - 1);
+            // How far through the event this sample is, counting back from now.
+            var ago = (samples - 1 - i) / (samples - 1.0) * seconds / eventSeconds;
+            var t = 1 - (ago - Math.Floor(ago));
             // Two quick clutch dabs: the downshifts under braking.
             clutch[i] = Math.Max(0, 1 - (Math.Min(Math.Abs(t - 0.47), Math.Abs(t - 0.55)) / 0.018));
             if (t < 0.34)

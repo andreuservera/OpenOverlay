@@ -516,6 +516,8 @@
   "ws.steeringWheel": "Lenkrad",
   "ws.pedalTrace": "Pedalverlauf",
   "ws.pedalBars": "Pedalbalken",
+  "ws.traceSeconds": "Länge des Verlaufs",
+  "ws.traceSecondsTip": "Je länger der Verlauf, desto schlechter die Leistung.",
   "ws.dragARowBy2": "Zwei kleine Elemente hintereinander teilen sich eine Spalte.",
   "ws.shiftLights": "Schaltlichter",
   "ws.proximityRadar": "Näherungsradar",

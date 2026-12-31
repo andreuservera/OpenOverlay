@@ -516,6 +516,8 @@
   "ws.steeringWheel": "Steering wheel",
   "ws.pedalTrace": "Pedal trace",
   "ws.pedalBars": "Pedal bars",
+  "ws.traceSeconds": "Trace length",
+  "ws.traceSecondsTip": "The longer the trace, the more it costs in performance.",
   "ws.dragARowBy2": "Two small items in a row share a column.",
   "ws.shiftLights": "Shift lights",
   "ws.proximityRadar": "Proximity radar",

@@ -138,6 +138,32 @@ public class PedalTraceBuilderTests
     }
 
     [Fact]
+    public void Build_SpansTheSecondsAskedFor_AndFollowsAChange()
+    {
+        var builder = PedalVars();
+        var trace = new PedalTraceBuilder();
+        var state = PedalTraceState.Empty;
+        for (var tick = 0; tick <= 1000; tick++)
+        {
+            state = trace.Build(Pedals(builder, tick, 0.5f), seconds: 8);
+        }
+
+        Assert.Equal((8 * 60) + 1, state.ThrottleHistory.Count);
+        Assert.Equal(0.0, state.Positions[0], precision: 6);
+
+        // Shorter: what no longer fits goes at once, and the rest stretches over the trace.
+        state = trace.Build(Pedals(builder, 1001, 0.5f), seconds: 2);
+        Assert.Equal((2 * 60) + 1, state.ThrottleHistory.Count);
+        Assert.Equal(0.0, state.Positions[0], precision: 6);
+
+        // Longer again: it starts from what was kept, on the right, and fills in to the left.
+        state = trace.Build(Pedals(builder, 1002, 0.5f), seconds: 4);
+        Assert.Equal((2 * 60) + 2, state.ThrottleHistory.Count);
+        Assert.Equal(1 - (121 / 240.0), state.Positions[0], precision: 6);
+        Assert.Equal(1.0, state.Positions[^1], precision: 6);
+    }
+
+    [Fact]
     public void Build_TickGoesBackwards_StartsAFreshTrace()
     {
         var builder = PedalVars();

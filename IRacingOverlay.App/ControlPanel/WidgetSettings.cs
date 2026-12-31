@@ -80,7 +80,7 @@ public static class WidgetSettings
         WidgetCatalog.FuelCalculator => [FuelCalculatorBlocks(context), FuelCalculatorMath(context)],
         WidgetCatalog.Flag => [FlagTypes(context), FlagAppearance(context), FlagBehavior(context)],
         WidgetCatalog.Cockpit => [CockpitModulesGroup(context)],
-        WidgetCatalog.PedalTrace => [PedalTraceElements(context)],
+        WidgetCatalog.PedalTrace => [PedalTraceElements(context), PedalTraceBehavior(context)],
         WidgetCatalog.Weather => [WeatherElements(context), WeatherDisplay(context), WeatherAdvanced(context)],
         WidgetCatalog.TrackInfo => [TrackInfoElements(context)],
         WidgetCatalog.Delta => [DeltaBehavior(context)],
@@ -551,6 +551,25 @@ public static class WidgetSettings
                 },
                 Defaults.PedalTrace.ElementOrder.Cast<Enum>()));
     }
+
+    private static SettingsGroup PedalTraceBehavior(WidgetSettingsContext context) => new SettingsGroup(Behavior)
+        .With(new NumberSetting(
+            Loc.T("ws.traceSeconds"),
+            null,
+            context.PedalTrace.TraceSeconds,
+            PedalTraceOptions.MinTraceSeconds,
+            PedalTraceOptions.MaxTraceSeconds,
+            1,
+            "0",
+            "s",
+            value =>
+            {
+                context.PedalTrace.TraceSeconds = (int)Math.Round(value);
+                context.Persist(() => PedalTraceOptionsStore.Save(context.PedalTrace));
+            })
+        {
+            Tip = Loc.T("ws.traceSecondsTip"),
+        });
 
     private static string PedalTraceLabel(PedalTraceElement element) => element switch
     {

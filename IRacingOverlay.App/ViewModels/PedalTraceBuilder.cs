@@ -11,11 +11,8 @@ namespace IRacingOverlay.App.ViewModels;
 /// </summary>
 internal sealed class PedalTraceBuilder
 {
-    private const double HistorySeconds = 5.0;
-
     // iRacing publishes telemetry at a fixed 60 ticks per second.
     private const int TicksPerSecond = 60;
-    private const int WindowTicks = (int)(HistorySeconds * TicksPerSecond);
 
     private readonly Queue<(int Tick, double Throttle, double Brake, double Clutch, bool Abs)> _samples = new();
     private PedalTraceState? _last;
@@ -23,8 +20,10 @@ internal sealed class PedalTraceBuilder
 
     // One sample per sim tick, positioned by that tick: sampling on UI timer ticks (the old way)
     // spaced the trace by however evenly the timer happened to fire, which read as stutter.
-    public PedalTraceState Build(TelemetrySnapshot telemetry)
+    // The trace spans the last `seconds`; asked for more than it has kept, it fills in as time goes by.
+    public PedalTraceState Build(TelemetrySnapshot telemetry, int seconds = PedalTraceOptions.DefaultTraceSeconds)
     {
+        var windowTicks = seconds * TicksPerSecond;
         var throttle = ReadPedal(telemetry, TelemetryVarNames.Throttle);
         var brake = ReadPedal(telemetry, TelemetryVarNames.Brake);
         var clutch = ReadClutch(telemetry);
@@ -45,16 +44,16 @@ internal sealed class PedalTraceBuilder
         }
 
         _samples.Enqueue((tick, throttle, brake, clutch, abs));
-        while (_samples.Peek().Tick < tick - WindowTicks)
+        while (_samples.Peek().Tick < tick - windowTicks)
         {
             _samples.Dequeue();
         }
 
         _lastTick = tick;
-        return _last = Snapshot(throttle, brake, clutch, tick, telemetry);
+        return _last = Snapshot(throttle, brake, clutch, tick, windowTicks, telemetry);
     }
 
-    private PedalTraceState Snapshot(double throttle, double brake, double clutch, int now, TelemetrySnapshot telemetry)
+    private PedalTraceState Snapshot(double throttle, double brake, double clutch, int now, int windowTicks, TelemetrySnapshot telemetry)
     {
         var count = _samples.Count;
         var throttleHistory = new double[count];
@@ -69,7 +68,7 @@ internal sealed class PedalTraceBuilder
             brakeHistory[i] = sample.Brake;
             clutchHistory[i] = sample.Clutch;
             absHistory[i] = sample.Abs;
-            positions[i] = 1 - ((now - sample.Tick) / (double)WindowTicks);
+            positions[i] = 1 - ((now - sample.Tick) / (double)windowTicks);
             i++;
         }
 

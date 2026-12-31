@@ -16,7 +16,7 @@ public enum PedalTraceElement
 /// <summary>
 /// What the Pedal trace widget shows, and in what order: the gear, the speed, the steering wheel, the
 /// trace and the pedal bars. Every block toggles independently and can go anywhere in the strip; the
-/// trace takes whatever width is left.
+/// trace takes whatever width is left. Also how many seconds of driving the trace spans.
 /// </summary>
 public sealed class PedalTraceOptions : INotifyPropertyChanged
 {
@@ -24,8 +24,13 @@ public sealed class PedalTraceOptions : INotifyPropertyChanged
     /// percentages: the reading order of a broadcast input overlay.</summary>
     public static readonly IReadOnlyList<PedalTraceElement> DefaultOrder = Enum.GetValues<PedalTraceElement>();
 
+    public const int DefaultTraceSeconds = 5;
+    public const int MinTraceSeconds = 2;
+    public const int MaxTraceSeconds = 10;
+
     private readonly HashSet<PedalTraceElement> _hidden = [];
     private IReadOnlyList<PedalTraceElement> _elementOrder = DefaultOrder;
+    private int _traceSeconds = DefaultTraceSeconds;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -54,6 +59,22 @@ public sealed class PedalTraceOptions : INotifyPropertyChanged
 
             _elementOrder = order;
             OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The time from one side of the trace to the other: fewer seconds show one braking up
+    /// close, more show the whole corner.</summary>
+    public int TraceSeconds
+    {
+        get => _traceSeconds;
+        set
+        {
+            var seconds = Math.Clamp(value, MinTraceSeconds, MaxTraceSeconds);
+            if (seconds != _traceSeconds)
+            {
+                _traceSeconds = seconds;
+                OnPropertyChanged();
+            }
         }
     }
 

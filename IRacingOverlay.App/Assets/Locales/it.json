@@ -516,6 +516,8 @@
   "ws.steeringWheel": "Volante",
   "ws.pedalTrace": "Traccia pedali",
   "ws.pedalBars": "Barre pedali",
+  "ws.traceSeconds": "Durata della traccia",
+  "ws.traceSecondsTip": "Più lunga è la traccia, peggiori sono le prestazioni.",
   "ws.dragARowBy2": "Due elementi piccoli consecutivi condividono una colonna.",
   "ws.shiftLights": "Luci di cambiata",
   "ws.proximityRadar": "Radar di prossimità",

@@ -14,7 +14,8 @@ internal static class PedalTraceOptionsStore
         bool ShowTrace = true,
         bool ShowPedals = true,
         // Block names left to right; missing keeps the default order.
-        string[]? ElementOrder = null);
+        string[]? ElementOrder = null,
+        int TraceSeconds = PedalTraceOptions.DefaultTraceSeconds);
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -32,6 +33,7 @@ internal static class PedalTraceOptionsStore
         options.ShowSteering = saved.ShowSteering;
         options.ShowTrace = saved.ShowTrace;
         options.ShowPedals = saved.ShowPedals;
+        options.TraceSeconds = saved.TraceSeconds;
         if (saved.ElementOrder is { } order)
         {
             options.ElementOrder = order
@@ -48,5 +50,6 @@ internal static class PedalTraceOptionsStore
             options.ShowSteering,
             options.ShowTrace,
             options.ShowPedals,
-            options.ElementOrder.Select(element => element.ToString()).ToArray()));
+            options.ElementOrder.Select(element => element.ToString()).ToArray(),
+            options.TraceSeconds));
 }

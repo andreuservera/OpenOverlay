@@ -1,8 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
+using IRacingOverlay.App.Overlay;
 using IRacingOverlay.App.ViewModels;
 
 namespace IRacingOverlay.App.Widgets;
@@ -10,6 +9,13 @@ namespace IRacingOverlay.App.Widgets;
 public partial class PedalTracePanel : UserControl
 {
     private const double BlockGap = 14;
+    // From the first or last block to the panel's edge.
+    private const double EdgePadding = 12;
+    // Beside the gear's plate: its cut already leaves room.
+    private const double PlateGap = 8;
+    // The plate's width with one side cut, and the room each cut takes from its figure.
+    private const double PlateWidth = 64;
+    private const double PlateCut = 14;
 
     // Swapping in the persisted instance is a DependencyProperty change, and the strip is laid out
     // again for it.
@@ -18,7 +24,7 @@ public partial class PedalTracePanel : UserControl
         new PropertyMetadata(new PedalTraceOptions(), (d, e) => ((PedalTracePanel)d).OnOptionsChanged(e)));
 
     public static readonly DependencyProperty TraceMinWidthProperty = DependencyProperty.Register(
-        nameof(TraceMinWidth), typeof(double), typeof(PedalTracePanel), new PropertyMetadata(300.0));
+        nameof(TraceMinWidth), typeof(double), typeof(PedalTracePanel), new PropertyMetadata(220.0));
 
     private readonly Dictionary<PedalTraceElement, FrameworkElement> _blocks;
 
@@ -53,13 +59,10 @@ public partial class PedalTracePanel : UserControl
 
     public void UpdateState(PedalTraceState state)
     {
-        SetBar(ThrottleFill, state.Throttle);
-        SetBar(BrakeFill, state.Brake);
-        SetBar(ClutchFill, state.Clutch);
-        SetText(ThrottleText, PedalTraceState.Percent(state.Throttle));
-        SetText(BrakeText, PedalTraceState.Percent(state.Brake));
-        SetText(ClutchText, PedalTraceState.Percent(state.Clutch));
-        SetText(GearBlock, state.Gear);
+        SetPedal(ThrottleBar, ThrottleText, state.Throttle);
+        SetPedal(BrakeBar, BrakeText, state.Brake);
+        SetPedal(ClutchBar, ClutchText, state.Clutch);
+        SetText(GearText, state.Gear);
         SetText(SpeedText, state.SpeedDisplay);
         SetText(SpeedUnitText, state.SpeedUnitDisplay);
         WheelRotation.Angle = state.SteeringIconAngle;
@@ -76,19 +79,40 @@ public partial class PedalTracePanel : UserControl
             block.Visibility = Visibility.Collapsed;
         }
 
-        var column = 0;
-        foreach (var element in Options.Strip())
+        var strip = Options.Strip().ToList();
+        for (var i = 0; i < strip.Count; i++)
         {
+            var element = strip[i];
             var block = _blocks[element];
             Strip.ColumnDefinitions.Add(new ColumnDefinition
             {
                 Width = element == PedalTraceElement.Trace ? new GridLength(1, GridUnitType.Star) : GridLength.Auto,
             });
-            Grid.SetColumn(block, column);
-            block.Margin = new Thickness(column == 0 ? 0 : BlockGap, 0, 0, 0);
+            Grid.SetColumn(block, i);
             block.Visibility = Visibility.Visible;
-            column++;
+            var (isFirst, isLast) = (i == 0, i == strip.Count - 1);
+            if (element == PedalTraceElement.Gear)
+            {
+                LayoutPlate(isFirst, isLast);
+                continue;
+            }
+
+            var left = isFirst ? EdgePadding : strip[i - 1] == PedalTraceElement.Gear ? PlateGap : BlockGap;
+            var vertical = element is PedalTraceElement.Trace or PedalTraceElement.Pedals ? 9 : 8;
+            block.Margin = new Thickness(left, vertical, isLast ? EdgePadding : 0, vertical);
         }
+    }
+
+    /// <summary>The gear's plate runs to the panel's edge at either end of the strip, and is cut on the
+    /// slant wherever another block follows or comes before it.</summary>
+    private void LayoutPlate(bool isFirst, bool isLast)
+    {
+        GearPlate.CutsLeft = !isFirst;
+        GearPlate.CutsRight = !isLast;
+        GearBlock.Width = isFirst || isLast ? PlateWidth : PlateWidth + PlateCut;
+        GearBlock.Margin = new Thickness(isFirst ? 0 : PlateGap, 0, 0, 0);
+        // Centred on what the cuts leave; lifted a touch, as the figure sits low in its line.
+        GearText.Margin = new Thickness(isFirst ? 0 : PlateCut, -4, isLast ? 0 : PlateCut, 0);
     }
 
     private void OnOptionsChanged(DependencyPropertyChangedEventArgs e)
@@ -109,9 +133,14 @@ public partial class PedalTracePanel : UserControl
 
     private void OnOptionChanged(object? sender, PropertyChangedEventArgs e) => LayoutStrip();
 
-    // Scaled rather than resized, so a pedal moving every frame never triggers a layout pass.
-    private static void SetBar(Rectangle fill, double value) =>
-        ((ScaleTransform)fill.RenderTransform).ScaleY = Math.Clamp(value, 0, 1);
+    // A released pedal's figure steps back, so the ones in use stand out.
+    private static void SetPedal(PedalBar bar, TextBlock percent, double value)
+    {
+        bar.Value = value;
+        var text = PedalTraceState.Percent(value);
+        SetText(percent, text);
+        percent.Foreground = text == "0" ? StatePalette.TextMuted : StatePalette.TextPrimary;
+    }
 
     // Only when it changes: the widget updates at the high rate, and a new Text measures again.
     private static void SetText(TextBlock block, string text)

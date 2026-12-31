@@ -436,7 +436,7 @@ public partial class MainWindow
         Feed(WidgetCatalog.Radar, Radar, () => RadarBuilder.Build(telemetry, session),
             (widget, state) => widget.UpdateState(state), null);
 
-        Feed(WidgetCatalog.PedalTrace, Pedals, () => _pedalTraceBuilder.Build(telemetry),
+        Feed(WidgetCatalog.PedalTrace, Pedals, () => _pedalTraceBuilder.Build(telemetry, _vm.PedalTraceOptions.TraceSeconds),
             (widget, state) => widget.UpdateState(state), (dashboard, state) => dashboard.UpdatePedalTrace(state));
     }
 

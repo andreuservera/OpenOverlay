@@ -98,7 +98,7 @@ public static class PanelFactory
                 delta.UpdateState(PreviewData.Delta());
                 break;
             case PedalTracePanel pedals:
-                pedals.UpdateState(PreviewData.PedalTrace());
+                pedals.UpdateState(PreviewData.PedalTrace(options.PedalTrace?.TraceSeconds ?? PedalTraceOptions.DefaultTraceSeconds));
                 break;
             case IncidentPanel incidents:
                 incidents.UpdateState(PreviewData.Incidents());

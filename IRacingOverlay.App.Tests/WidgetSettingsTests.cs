@@ -31,7 +31,7 @@ public sealed class WidgetSettingsTests
     [InlineData(WidgetCatalog.FuelCalculator, new[] { "CONTENT", "BEHAVIOR" })]
     [InlineData(WidgetCatalog.Flag, new[] { "CONTENT", "APPEARANCE", "BEHAVIOR" })]
     [InlineData(WidgetCatalog.Cockpit, new[] { "CONTENT" })]
-    [InlineData(WidgetCatalog.PedalTrace, new[] { "CONTENT" })]
+    [InlineData(WidgetCatalog.PedalTrace, new[] { "CONTENT", "BEHAVIOR" })]
     [InlineData(WidgetCatalog.Weather, new[] { "CONTENT", "APPEARANCE", "ADVANCED" })]
     [InlineData(WidgetCatalog.TrackInfo, new[] { "CONTENT" })]
     [InlineData(WidgetCatalog.Delta, new[] { "BEHAVIOR" })]

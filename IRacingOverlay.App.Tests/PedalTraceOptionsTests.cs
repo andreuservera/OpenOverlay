@@ -46,6 +46,16 @@ public class PedalTraceOptionsTests
         options.ShowSteering = false;
         options.ElementOrder = [PedalTraceElement.Pedals];
 
-        Assert.Equal([nameof(PedalTraceOptions.ShowSteering), nameof(PedalTraceOptions.ElementOrder)], changed);
+        options.TraceSeconds = 8;
+        options.TraceSeconds = 8;
+
+        Assert.Equal([nameof(PedalTraceOptions.ShowSteering), nameof(PedalTraceOptions.ElementOrder), nameof(PedalTraceOptions.TraceSeconds)], changed);
     }
+
+    [Theory]
+    [InlineData(0, PedalTraceOptions.MinTraceSeconds)]
+    [InlineData(3, 3)]
+    [InlineData(500, PedalTraceOptions.MaxTraceSeconds)]
+    public void TraceSeconds_StaysWithinItsRange(int set, int expected) =>
+        Assert.Equal(expected, new PedalTraceOptions { TraceSeconds = set }.TraceSeconds);
 }
