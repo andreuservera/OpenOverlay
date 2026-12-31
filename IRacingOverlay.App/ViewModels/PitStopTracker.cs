@@ -5,6 +5,15 @@ namespace IRacingOverlay.App.ViewModels;
 /// <summary>A completed pit stop: the lap the car entered pit road on, and its pit-lane time.</summary>
 public readonly record struct PitStop(int Lap, double Seconds);
 
+/// <summary>What a driver-table row shows of a car and the pits, as of the tracker's last update.</summary>
+/// <param name="LastStop">Its most recent completed stop.</param>
+/// <param name="LaneSeconds">Whole seconds in the lane so far, for a car on a stop now; null for one
+/// that wasn't seen driving in (out of the garage, towed, or there when the app attached).</param>
+/// <param name="IsOutLap">On the lap it left the pits on.</param>
+/// <param name="IsOutLapFromStop">That lap began at the end of <paramref name="LastStop"/>. False out
+/// of the garage, when the last stop, if any, is an older one.</param>
+public readonly record struct PitStatus(PitStop? LastStop, int? LaneSeconds, bool IsOutLap, bool IsOutLapFromStop);
+
 /// <summary>
 /// Remembers each car's most recent pit stop for the running session, keyed by CarIdx. A stop is
 /// timed from pit-road entry to pit-road exit on the session clock, and only counts when the car
@@ -28,6 +37,7 @@ internal sealed class PitStopTracker
     private readonly HashSet<int> _seenInLane = new();
     private readonly Dictionary<int, int> _outLapOf = new();
     private readonly HashSet<int> _onOutLap = new();
+    private readonly HashSet<int> _outLapFromStop = new();
     private int? _sessionNum;
     private double _lastSessionTime;
 
@@ -36,6 +46,12 @@ internal sealed class PitStopTracker
     /// <summary>Cars out of the pits on the lap they left on, as of the last update. A car hidden
     /// by the client's max-cars limit drops out of it while hidden.</summary>
     public IReadOnlySet<int> OnOutLap => _onOutLap;
+
+    public PitStatus StatusOf(int carIdx) => new(
+        _last.TryGetValue(carIdx, out var stop) ? stop : null,
+        _cars.TryGetValue(carIdx, out var car) && car.Phase == Phase.InLane ? (int)(_lastSessionTime - car.EnteredAt) : null,
+        _onOutLap.Contains(carIdx),
+        _onOutLap.Contains(carIdx) && _outLapFromStop.Contains(carIdx));
 
     public void Update(TelemetrySnapshot telemetry, IracingSessionInfo? session)
     {
@@ -56,6 +72,7 @@ internal sealed class PitStopTracker
             _last.Clear();
             _seenInLane.Clear();
             _outLapOf.Clear();
+            _outLapFromStop.Clear();
         }
 
         _onOutLap.Clear();
@@ -72,13 +89,16 @@ internal sealed class PitStopTracker
         for (var carIdx = 0; carIdx < count; carIdx++)
         {
             var inWorld = surfaces is null || carIdx >= surfaces.Length || surfaces[carIdx] != NotInWorld;
+            // A car in its stall is in the lane, whether or not it is flagged as on pit road: one just
+            // out of the garage must not read as driving there, or its way out would time as a stop.
+            var inLane = onPitRoad[carIdx] || (surfaces is not null && carIdx < surfaces.Length && surfaces[carIdx] == InPitStall);
             var state = _cars.GetValueOrDefault(carIdx);
 
             if (!inWorld)
             {
                 state = default;
             }
-            else if (onPitRoad[carIdx])
+            else if (inLane)
             {
                 if (state.Phase == Phase.Driving)
                 {
@@ -90,13 +110,14 @@ internal sealed class PitStopTracker
                 if (state.Phase == Phase.InLane)
                 {
                     _last[carIdx] = new PitStop(state.Lap, now - state.EnteredAt);
+                    _outLapFromStop.Add(carIdx);
                 }
 
                 state = (Phase.Driving, 0, 0);
             }
 
             _cars[carIdx] = state;
-            TrackOutLap(carIdx, inWorld, onPitRoad[carIdx] || (surfaces is not null && carIdx < surfaces.Length && surfaces[carIdx] == InPitStall), laps[carIdx]);
+            TrackOutLap(carIdx, inWorld, inLane, laps[carIdx]);
         }
     }
 
@@ -114,6 +135,7 @@ internal sealed class PitStopTracker
         {
             _seenInLane.Add(carIdx);
             _outLapOf.Remove(carIdx);
+            _outLapFromStop.Remove(carIdx);
             return;
         }
 

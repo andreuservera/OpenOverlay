@@ -23,7 +23,7 @@
          header and rows bind each ColumnDefinition's width and each cell's Grid.Column to it, so a
          reordered or hidden column moves in both at once. -->
     <!-- Fastest lap of its class: a tinted chip in the purple the best-lap time already wears, with
-         a stopwatch in the same ink — built like the pit and licence chips so it sits in the row
+         a stopwatch in the same ink — built like the licence chip so it sits in the row
          rather than on top of it. The stopwatch is stroked on a 24-unit canvas and scaled whole. -->
     <SolidColorBrush x:Key="Badge.SpecialFill" Color="#2EB58CFF"/>
     <SolidColorBrush x:Key="Badge.SpecialEdge" Color="#B3B58CFF"/>
@@ -125,20 +125,30 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <!-- Last pit stop: a tinted orange chip with an orange edge, split into lap | time segments. -->
-    <Style x:Key="PitStopChip" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Badge.WarningFill}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Badge.WarningEdge}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}"/>
-        <Setter Property="Margin" Value="{StaticResource ChipInset}"/>
-    </Style>
-    <!-- The car number's face and size (the label size, a step under the body), so the lap and time
-         sit centred in the chip with room to the edge, the way the number does. -->
-    <Style x:Key="PitStopText" TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
+    <!-- The words on a pit plate (see PitPlate): dark on the filled orange of PIT, orange on the rest. -->
+    <Style x:Key="PitStateText" TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
         <Setter Property="FontSize" Value="{StaticResource Type.Label}"/>
         <Setter Property="LineHeight" Value="{StaticResource Line.Label}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource State.Warning}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding PitPhase, Mode=OneTime}" Value="{x:Static vm:PitPhase.InLane}">
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="{StaticResource Text.OnAccent}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
+    <Style x:Key="PitTimeText" TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
+        <Setter Property="FontSize" Value="{StaticResource Type.Label}"/>
+        <Setter Property="LineHeight" Value="{StaticResource Line.Label}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <!-- The state's part of the last-pit column's plate: room for BOX, OUT or a three-digit lap. The
+         time is centred on what is left. -->
+    <sys:Double x:Key="Size.PitState">32.5</sys:Double>
+    <Thickness x:Key="PitTimeInset">34,0,0,0</Thickness>
+    <!-- 2 px off the cell top and bottom, like the row's chips. -->
+    <sys:Double x:Key="Size.PitPlate">17</sys:Double>
 
     <!-- Same height as a data row, so a reserved slot holds its place without the table visibly
          stuttering as cars move in and out of it. -->
@@ -236,21 +246,19 @@
                     <!-- Status badges take their room out of the name, never out of another column. -->
                     <DockPanel x:Name="DriverCell" Grid.Column="{Binding Options.Columns.Driver, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,8,0"
                                Visibility="{Binding Options.ShowDriver, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ColumnVisibilityConverter}}">
-                        <!-- Chequered flag once the car has finished, in the PIT/OUT slot. -->
-                        <w:ChequeredFlagTag DockPanel.Dock="Right" Width="{StaticResource Size.RowTagWidth}" Height="18" Margin="6,0,0,0" VerticalAlignment="Center"
+                        <!-- Chequered flag once the car has finished, in place of every other tag. -->
+                        <w:ChequeredFlagTag DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center"
                                             Visibility="{Binding HasFinished, Mode=OneTime, Converter={StaticResource BoolToVis}}"/>
-                        <Border DockPanel.Dock="Right" Style="{StaticResource StatusBadge}"
-                                Visibility="{Binding ShowsPitTag, Mode=OneTime, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{loc:T table.pit}" Style="{StaticResource StatusBadgeText}"/>
-                        </Border>
-                        <!-- Same tag, same slot, for the lap after the pits: cold tyres, maybe a slow car. -->
-                        <Border DockPanel.Dock="Right" Style="{StaticResource StatusBadge}"
-                                Visibility="{Binding ShowsOutTag, Mode=OneTime, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{loc:T table.out}" Style="{StaticResource StatusBadgeText}"/>
-                        </Border>
-                        <!-- One penalty flag slot, same footprint in every state: black, furled black or
-                             meatball, or the two most serious side by side. -->
-                        <w:PenaltyFlagTag DockPanel.Dock="Right" Width="{StaticResource Size.RowTagWidth}" Height="18" Margin="6,0,0,0" VerticalAlignment="Center"
+                        <!-- PIT, and OUT for the lap after it (cold tyres, maybe a slow car). Only without
+                             the last-pit column, which says it itself and leaves the name its room. -->
+                        <Grid x:Name="PitStateTag" DockPanel.Dock="Right" MinWidth="30" Height="{StaticResource Size.PitPlate}" Margin="6,0,0,0" VerticalAlignment="Center"
+                              Visibility="{Binding ShowsPitStateTag, Mode=OneTime, Converter={StaticResource BoolToVis}}">
+                            <w:PitPlate Phase="{Binding PitPhase, Mode=OneTime}"/>
+                            <TextBlock Text="{Binding PitLabel, Mode=OneTime}" Style="{StaticResource PitStateText}" Margin="6,0"/>
+                        </Grid>
+                        <!-- One penalty flag slot: black, furled black or meatball, or the two most
+                             serious overlapped. -->
+                        <w:PenaltyFlagTag DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center"
                                           Primary="{Binding PrimaryPenalty, Mode=OneTime}" Secondary="{Binding SecondaryPenalty, Mode=OneTime}"
                                           Visibility="{Binding ShowsPenaltyTag, Mode=OneTime, Converter={StaticResource BoolToVis}}"/>
                         <!-- Two pixels over the body size on the same line box: mixed-case names need
@@ -267,27 +275,15 @@
                         </w:DriverNameText>
                     </DockPanel>
 
-                    <!-- Independent of the PIT badge: appears after the first completed stop and
-                         stays, so both can show at once while the car is back in the lane. -->
+                    <!-- The car and the pits, in one plate: PIT and the time running, OUT and what the stop
+                         took, then the lap of that stop and its time for the rest of the race. -->
                     <Grid x:Name="LastPitCell" Grid.Column="{Binding Options.Columns.LastPitStop, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          Height="{StaticResource Size.PitPlate}" Margin="0,0,6,0" VerticalAlignment="Center"
                           Visibility="{Binding Options.ShowLastPitStop, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ColumnVisibilityConverter}}">
-                        <Border Style="{StaticResource PitStopChip}"
-                                Visibility="{Binding HasLastPitStop, Mode=OneTime, Converter={StaticResource BoolToVis}}">
-                            <Grid>
-                                <!-- The lap segment holds "L99" whatever the lap, so the divider sits in the
-                                     same place on every row; only a three-digit lap pushes it along. -->
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="32"/>
-                                    <ColumnDefinition Width="1"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding LastPitLapDisplay, Mode=OneTime}" Style="{StaticResource PitStopText}"
-                                           Margin="4,0" Foreground="{StaticResource State.Warning}"/>
-                                <Border Grid.Column="1" Background="{StaticResource Badge.WarningEdge}" Margin="0,3"/>
-                                <TextBlock Grid.Column="2" Text="{Binding LastPitDurationDisplay, Mode=OneTime}" Style="{StaticResource PitStopText}"
-                                           Foreground="#F2E3C6"/>
-                            </Grid>
-                        </Border>
+                        <w:PitPlate Phase="{Binding PitPhase, Mode=OneTime}" HasTime="{Binding HasPitTime, Mode=OneTime}" StateWidth="{StaticResource Size.PitState}"/>
+                        <TextBlock Text="{Binding PitLabel, Mode=OneTime}" Style="{StaticResource PitStateText}"
+                                   Width="{StaticResource Size.PitState}" HorizontalAlignment="Left" TextAlignment="Center"/>
+                        <TextBlock Text="{Binding PitTimeDisplay, Mode=OneTime}" Style="{StaticResource PitTimeText}" Margin="{StaticResource PitTimeInset}"/>
                     </Grid>
 
                     <!-- The tyre: dark rubber, the compound's broadcast colour as a sidewall stripe and
@@ -363,13 +359,16 @@
                 <Setter TargetName="LicenseText" Property="LineHeight" Value="{StaticResource Line.Body}"/>
                 <Setter TargetName="LicenseText" Property="FontWeight" Value="Bold"/>
             </DataTrigger>
+            <DataTrigger Binding="{Binding Options.ShowLastPitStop, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                <Setter TargetName="PitStateTag" Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
             <DataTrigger Binding="{Binding Options.ShowPosition, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
                 <Setter TargetName="EdgeBar" Property="Background" Value="{Binding ClassMarkColor, Mode=OneTime, Converter={StaticResource CachedBrushConverter}}"/>
             </DataTrigger>
             <!-- In the pits: not racing anyone this instant, so the row steps back — everything but the
-                 timing (LAP, BEST, LAST, GAP) and the class line on its plate, which stay at full strength
-                 to be read at a glance. No
-                 row fill: the PIT tag says why, and nothing warm competes with your amber row.
+                 timing (LAP, BEST, LAST, GAP), the class line on its plate, and the PIT plate and
+                 penalty flags, which stay at full strength to be read at a glance. No
+                 row fill: the PIT plate says why, and nothing that wide competes with your amber row.
                  Not on your own row, which is always full strength. -->
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
@@ -382,8 +381,7 @@
                 <Setter TargetName="CarNumberText" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
                 <Setter TargetName="BrandCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
                 <Setter TargetName="CountryCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
-                <Setter TargetName="DriverCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
-                <Setter TargetName="LastPitCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
+                <Setter TargetName="NameText" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
                 <Setter TargetName="TireCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
                 <Setter TargetName="RatingBadge" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>
                 <Setter TargetName="LicenseCell" Property="Opacity" Value="{StaticResource Row.PitOpacity}"/>

@@ -15,6 +15,17 @@ public enum LapRelation
     BeingLapped,
 }
 
+/// <summary>What the pits have to say about a car, for the row's pit plate.</summary>
+public enum PitPhase
+{
+    /// <summary>Hasn't stopped yet.</summary>
+    None,
+    InLane,
+    OutLap,
+    /// <summary>Racing on after its last stop.</summary>
+    Stopped,
+}
+
 /// <summary>A penalty flag a driver-table row can show.</summary>
 public enum PenaltyFlag
 {
@@ -52,9 +63,16 @@ public abstract class DriverRow
     public bool IsGhost { get; init; }
     public required bool OnPitRoad { get; init; }
 
+    /// <summary>Whole seconds in the pit lane so far; null for a car not on a stop, or whose way in
+    /// wasn't seen (out of the garage, towed). Whole, so the row redraws once a second at most.</summary>
+    public int? PitLaneSeconds { get; init; }
+
     /// <summary>Out of the pits (a stop, or the garage) and still on the lap it left on: tagged OUT
     /// where PIT was. Never together with <see cref="OnPitRoad"/>.</summary>
     public bool IsOutLap { get; init; }
+
+    /// <summary>The out-lap follows <see cref="LastPitStop"/>, rather than the garage.</summary>
+    public bool IsOutLapFromStop { get; init; }
 
     /// <summary>Has taken the chequered flag (Standings, and Relative from it). Its tag is then the
     /// row's only one, replacing PIT, OUT and any penalty flag: after the line, being done is the
@@ -64,6 +82,9 @@ public abstract class DriverRow
     public bool ShowsPitTag => OnPitRoad && !HasFinished;
 
     public bool ShowsOutTag => IsOutLap && !HasFinished;
+
+    /// <summary>PIT or OUT, beside the name when the last-pit column isn't there to say it.</summary>
+    public bool ShowsPitStateTag => ShowsPitTag || ShowsOutTag;
 
     public bool ShowsPenaltyTag => HasPenaltyFlag && !HasFinished;
 
@@ -152,18 +173,37 @@ public abstract class DriverRow
 
     public string LastLapDisplay => FormatLapTime(LastLapTime);
 
-    public bool HasLastPitStop => LastPitStop is not null;
+    public PitPhase PitPhase => ShowsPitTag ? PitPhase.InLane
+        : ShowsOutTag ? PitPhase.OutLap
+        : LastPitStop is not null ? PitPhase.Stopped
+        : PitPhase.None;
 
-    public string LastPitLapDisplay => LastPitStop is { } stop ? $"L{stop.Lap.ToString(CultureInfo.InvariantCulture)}" : "";
+    /// <summary>The pit plate's first half: PIT, OUT, or the lap of the last stop ("L24").</summary>
+    public string PitLabel => PitPhase switch
+    {
+        PitPhase.InLane => Loc.T("table.pit"),
+        PitPhase.OutLap => Loc.T("table.out"),
+        PitPhase.Stopped => $"L{LastPitStop!.Value.Lap.ToString(CultureInfo.InvariantCulture)}",
+        _ => "",
+    };
 
-    public string LastPitDurationDisplay => LastPitStop is { } stop
-        ? FormatMinutesSeconds(stop.Seconds)
-        : "";
+    /// <summary>Its second half: the time in the lane, running while the car is there, then what the
+    /// stop took. Empty when there is none to tell, as for a car out of the garage: an older stop's
+    /// time next to PIT or OUT would read as this one's.</summary>
+    public string PitTimeDisplay => PitPhase switch
+    {
+        PitPhase.InLane when PitLaneSeconds is { } seconds => FormatMinutesSeconds(seconds),
+        PitPhase.OutLap when IsOutLapFromStop && LastPitStop is { } stop => FormatMinutesSeconds(stop.Seconds),
+        PitPhase.Stopped => FormatMinutesSeconds(LastPitStop!.Value.Seconds),
+        _ => "",
+    };
+
+    public bool HasPitTime => PitTimeDisplay.Length > 0;
 
     private static string FormatMinutesSeconds(double seconds)
     {
         var total = (int)Math.Round(Math.Max(0, seconds));
-        return string.Create(CultureInfo.InvariantCulture, $"{total / 60:00}:{total % 60:00}");
+        return string.Create(CultureInfo.InvariantCulture, $"{total / 60}:{total % 60:00}");
     }
 
     public string BestLapDisplay => FormatLapTime(BestLapTime);

@@ -157,16 +157,18 @@ public static class PreviewData
                 CarNumber = entry.Number,
                 IsPlayer = i == PlayerPosition - 1,
                 OnPitRoad = i == 12,
+                PitLaneSeconds = i == 12 ? 23 : null,
                 // One car on its out-lap, in a row both the Standings and Relative previews show.
                 IsOutLap = i == 9,
+                IsOutLapFromStop = i == 9,
                 // One car parked in the garage, so the absent row shows next to the pit one.
                 InGarage = i == 11,
                 // Every penalty tag: black, furled black, meatball, and two at once split down the middle.
                 HasBlackFlag = i == 6 || i == 10,
                 HasFurledFlag = i == 5 || i == 15,
                 HasMeatballFlag = i == 10 || i == 12 || i == 15,
-                // Every third car has stopped, plus the one in the lane now, so both pit states show.
-                LastPitStop = i % 3 == 1 || i == 12 ? new PitStop(9 + (i % 5), 64 + (i * 1.7)) : null,
+                // Every third car has stopped, plus the one on its out-lap, so every pit state shows.
+                LastPitStop = i % 3 == 1 || i == 9 ? new PitStop(9 + (i % 5), 64 + (i * 1.7)) : null,
                 // Mostly slicks, a few gambling on wets, one on softs: every ring colour shows.
                 // In the rain it is the other way round: nearly everyone on wets, one or two gambling.
                 TireCompound = rain
@@ -224,7 +226,9 @@ public static class PreviewData
                 CarNumber = source.CarNumber,
                 IsPlayer = source.IsPlayer,
                 OnPitRoad = source.OnPitRoad,
+                PitLaneSeconds = source.PitLaneSeconds,
                 IsOutLap = source.IsOutLap,
+                IsOutLapFromStop = source.IsOutLapFromStop,
                 HasFinished = source.HasFinished,
                 HasBlackFlag = source.HasBlackFlag,
                 HasFurledFlag = source.HasFurledFlag,

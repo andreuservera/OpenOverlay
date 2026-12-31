@@ -121,8 +121,8 @@ public partial class MainWindow
             var standingsMark = PerfProbe.Begin();
             if (_standingsGuard.TryRun(
                     () => StandingsBuilder.BuildStandings(
-                        telemetry, session, _sessionBestLapTracker, _pitStopTracker.LastStops, _lineCrossings,
-                        _logPreGreenGrid ??= LogPreGreenGrid, _garageTracker.InGarage, _pitStopTracker.OnOutLap, _iRatingHold),
+                        telemetry, session, _sessionBestLapTracker, _pitStopTracker, _lineCrossings,
+                        _logPreGreenGrid ??= LogPreGreenGrid, _garageTracker.InGarage, _iRatingHold),
                     out var standings))
             {
                 _latestStandings = standings;
@@ -175,8 +175,8 @@ public partial class MainWindow
             WidgetCatalog.Relative,
             Relative,
             () => StandingsBuilder.BuildRelative(
-                telemetry, session, _vm.RelativeOptions.FocusSize, _latestStandings, _pitStopTracker.LastStops, _estTimeProfile,
-                LogOpeningLapLapped, _pitStopTracker.OnOutLap),
+                telemetry, session, _vm.RelativeOptions.FocusSize, _latestStandings, _pitStopTracker, _estTimeProfile,
+                LogOpeningLapLapped),
             (widget, rows) =>
             {
                 widget.UpdateRows(rows);

@@ -59,10 +59,9 @@ internal static class StandingsBuilder
         IracingSessionInfo? session,
         int maxEachSide = DriverTableOptions.DefaultRelativeFocusSize,
         IReadOnlyList<StandingsRow>? standings = null,
-        IReadOnlyDictionary<int, PitStop>? lastPitStops = null,
+        PitStopTracker? pitStops = null,
         EstTimeProfile? estTimeProfile = null,
-        Action<OpeningLapLapped>? onOpeningLapLapped = null,
-        IReadOnlySet<int>? onOutLap = null)
+        Action<OpeningLapLapped>? onOpeningLapLapped = null)
     {
         if (session?.DriverInfo is not { } driverInfo || !HasTrackPositions(telemetry))
         {
@@ -301,6 +300,7 @@ internal static class StandingsBuilder
 
             var bestLapTime = laps.Best(driver.CarIdx);
             var penalties = penaltiesOf(driver.CarIdx);
+            var pits = pitStops?.StatusOf(driver.CarIdx) ?? default;
             placed.Add((new RelativeRow
             {
                 CarIdx = driver.CarIdx,
@@ -310,7 +310,6 @@ internal static class StandingsBuilder
                 StartClassPosition = slot.ClassPosition,
                 Name = RowName(driver, teamRacing),
                 IsTeamName = NamesTeam(driver, teamRacing),
-                IsOutLap = onOutLap?.Contains(driver.CarIdx) == true,
                 CarNumber = driver.CarNumber,
                 IsPlayer = isPlayer,
                 IsGhost = driver.IsGhost,
@@ -319,7 +318,10 @@ internal static class StandingsBuilder
                 HasBlackFlag = penalties.Black,
                 HasFurledFlag = penalties.Furled,
                 HasMeatballFlag = penalties.Meatball,
-                LastPitStop = LastPitStopOf(lastPitStops, driver.CarIdx),
+                LastPitStop = pits.LastStop,
+                PitLaneSeconds = pits.LaneSeconds,
+                IsOutLap = pits.IsOutLap,
+                IsOutLapFromStop = pits.IsOutLapFromStop,
                 TireCompound = compoundOf(driver.CarIdx),
                 CarBrand = CarBrand.ForCar(driver.CarScreenName),
                 FlairName = driver.FlairName,
@@ -392,17 +394,15 @@ internal static class StandingsBuilder
     /// roster and out on track, on every build before the green.</param>
     /// <param name="inGarage">Cars out of the race for now (<see cref="GarageTracker"/>): their
     /// rows stay, marked as absent. Race sessions only.</param>
-    /// <param name="onOutLap">Cars on an out-lap (<see cref="PitStopTracker.OnOutLap"/>), tagged OUT.</param>
     /// <param name="iRatingHold">Keeps the iRating estimate as the race ended while the field leaves.</param>
     public static List<StandingsRow> BuildStandings(
         TelemetrySnapshot telemetry,
         IracingSessionInfo? session,
         SessionBestLapTracker? bestLapTracker = null,
-        IReadOnlyDictionary<int, PitStop>? lastPitStops = null,
+        PitStopTracker? pitStops = null,
         LineCrossingTracker? crossings = null,
         Action<PreGreenGrid>? onPreGreenGrid = null,
         IReadOnlySet<int>? inGarage = null,
-        IReadOnlySet<int>? onOutLap = null,
         IRatingEstimateHold? iRatingHold = null)
     {
         if (session?.DriverInfo is not { } driverInfo || !HasTrackPositions(telemetry))
@@ -475,9 +475,8 @@ internal static class StandingsBuilder
                 driverInfo, LapCountOf, laps, onPitRoad, penaltiesOf, compoundOf, playerCarIdx, isMultiClass,
                 bestLapTracker ?? new SessionBestLapTracker(),
                 CurrentSession.Number(telemetry, session),
-                lastPitStops,
-                teamRacing,
-                onOutLap);
+                pitStops,
+                teamRacing);
         }
 
         var racing = Racing(driverInfo);
@@ -662,6 +661,7 @@ internal static class StandingsBuilder
 
             var bestLapTime = laps.Best(driver.CarIdx);
             var penalties = penaltiesOf(driver.CarIdx);
+            var pits = pitStops?.StatusOf(driver.CarIdx) ?? default;
             var gap = driver.IsGhost ? (Seconds: double.NaN, LapsDown: 0) : GapInTheTable(driver) ?? GapAtTheLine(driver);
 
             rows.Add(new StandingsRow
@@ -673,7 +673,6 @@ internal static class StandingsBuilder
                 StartClassPosition = slot.ClassPosition,
                 Name = RowName(driver, teamRacing),
                 IsTeamName = NamesTeam(driver, teamRacing),
-                IsOutLap = onOutLap?.Contains(driver.CarIdx) == true,
                 CarNumber = driver.CarNumber,
                 IsPlayer = driver.CarIdx == playerCarIdx,
                 IsGhost = driver.IsGhost,
@@ -683,7 +682,10 @@ internal static class StandingsBuilder
                 HasBlackFlag = penalties.Black,
                 HasFurledFlag = penalties.Furled,
                 HasMeatballFlag = penalties.Meatball,
-                LastPitStop = LastPitStopOf(lastPitStops, driver.CarIdx),
+                LastPitStop = pits.LastStop,
+                PitLaneSeconds = pits.LaneSeconds,
+                IsOutLap = pits.IsOutLap,
+                IsOutLapFromStop = pits.IsOutLapFromStop,
                 TireCompound = compoundOf(driver.CarIdx),
                 CarBrand = CarBrand.ForCar(driver.CarScreenName),
                 FlairName = driver.FlairName,
@@ -1398,9 +1400,8 @@ internal static class StandingsBuilder
         bool isMultiClass,
         SessionBestLapTracker bestLapTracker,
         int sessionNum,
-        IReadOnlyDictionary<int, PitStop>? lastPitStops,
-        bool teamRacing,
-        IReadOnlySet<int>? onOutLap)
+        PitStopTracker? pitStops,
+        bool teamRacing)
     {
         var drivers = Racing(driverInfo);
         var ghost = GhostPlayer(driverInfo);
@@ -1447,6 +1448,7 @@ internal static class StandingsBuilder
             var thisTime = QualTime(driver);
             var poleTime = classPoleTime.GetValueOrDefault(driver.CarClassID, double.MaxValue);
             var penalties = penaltiesOf(driver.CarIdx);
+            var pits = pitStops?.StatusOf(driver.CarIdx) ?? default;
 
             rows.Add(new StandingsRow
             {
@@ -1455,7 +1457,6 @@ internal static class StandingsBuilder
                 ClassPosition = rank,
                 Name = RowName(driver, teamRacing),
                 IsTeamName = NamesTeam(driver, teamRacing),
-                IsOutLap = onOutLap?.Contains(driver.CarIdx) == true,
                 CarNumber = driver.CarNumber,
                 IsPlayer = driver.CarIdx == playerCarIdx,
                 IsGhost = driver.IsGhost,
@@ -1463,7 +1464,10 @@ internal static class StandingsBuilder
                 HasBlackFlag = penalties.Black,
                 HasFurledFlag = penalties.Furled,
                 HasMeatballFlag = penalties.Meatball,
-                LastPitStop = LastPitStopOf(lastPitStops, driver.CarIdx),
+                LastPitStop = pits.LastStop,
+                PitLaneSeconds = pits.LaneSeconds,
+                IsOutLap = pits.IsOutLap,
+                IsOutLapFromStop = pits.IsOutLapFromStop,
                 TireCompound = compoundOf(driver.CarIdx),
                 CarBrand = CarBrand.ForCar(driver.CarScreenName),
                 FlairName = driver.FlairName,
@@ -1540,9 +1544,6 @@ internal static class StandingsBuilder
             return compound;
         };
     }
-
-    private static PitStop? LastPitStopOf(IReadOnlyDictionary<int, PitStop>? lastPitStops, int carIdx) =>
-        lastPitStops is not null && lastPitStops.TryGetValue(carIdx, out var stop) ? stop : null;
 
     private static bool[]? TryGetBoolArray(TelemetrySnapshot telemetry, string name) =>
         telemetry.HasVariable(name) ? telemetry.GetBoolArray(name) : null;
