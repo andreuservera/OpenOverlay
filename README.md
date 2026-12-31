@@ -100,7 +100,8 @@ flags, fuel calculator, incidents, delta, cockpit and pedals all on one screen:
   the pit stall.
 - **Pedal trace** — scrolling throttle, brake and clutch trace with ABS activity marked, plus
   optional gear, speed and steering; choose and reorder its parts, and how many seconds it spans.
-- **Incidents** — your incident count, and your team's in a team race.
+- **Incidents** — your incident count (your team's in a team race), heating up from grey to red towards
+  the next drive-through or the disqualification, and what each incident was as it happens.
 - **Cars on track** — every car's position around the lap on one bar, coloured by class.
 - **Circuit map** — every car on the track's real shape. The shape is learnt from one clean lap you drive at the track (no pit road, no tow or reset) and kept in `%LOCALAPPDATA%\IRacingOverlay\trackmaps`; delete a track's file there to learn it again.
 - **Radar** — the cars around you seen from above: who is alongside and on which side, and how close the cars behind and ahead are, within 20 m. iRacing only says which side a car is on, not exactly where, so cars alongside sit in a lane beside yours.

@@ -133,6 +133,62 @@ public class IncidentBuilderTests
         Assert.Equal(50, state.NextLimit);
     }
 
+    // Spa 12 h again: five drive-throughs (50, 70, 90, 110, 130) and the disqualification.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(49, 0)]
+    [InlineData(50, 1)]
+    [InlineData(89, 2)]
+    [InlineData(130, 5)]
+    [InlineData(150, 5)] // disqualified: still on the last stretch
+    [InlineData(170, 5)]
+    public void Stage_IsTheStretchBeingRun(int total, int expected)
+    {
+        var state = Spa(total);
+
+        Assert.Equal(6, state.StageCount);
+        Assert.Equal(expected, state.Stage);
+    }
+
+    [Theory]
+    [InlineData(4, 17, null, null, 1, 0)]     // one limit: one stretch
+    [InlineData(4, null, null, null, 0, 0)]   // no limit: none
+    [InlineData(30, 40, 25, null, 2, 1)]      // one drive-through, then the disqualification
+    [InlineData(30, 100, 50, 25, 3, 0)]       // 50, 75 and out at 100, not a drive-through there too
+    [InlineData(80, null, 50, 25, 4, 2)]      // never out: the two served, this one and the next
+    [InlineData(30, null, 25, null, 0, 0)]    // the only drive-through served: nothing ahead
+    public void Stages_AreOnePerPenalty(int total, int? limit, int? first, int? every, int stages, int stage)
+    {
+        var state = new IncidentState
+        {
+            MyIncidentCount = total, TeamIncidentCount = null, Limit = limit, FirstDriveThroughAt = first, DriveThroughEvery = every,
+        };
+
+        Assert.Equal(stages, state.StageCount);
+        Assert.Equal(stage, state.Stage);
+    }
+
+    [Theory]
+    [InlineData(25, 0.5)]
+    [InlineData(49, 0.98)]
+    [InlineData(50, 0)]            // drive-through served: it cools down
+    [InlineData(60, 0.5)]
+    [InlineData(129, 0.95)]
+    [InlineData(130, 130.0 / 150)] // only the disqualification left: the whole count weighs
+    [InlineData(150, 1)]
+    [InlineData(160, 1)]
+    public void Heat_CoolsAfterADriveThrough_ButNotBeforeTheDisqualification(int total, double expected) =>
+        Assert.Equal(expected, Spa(total).Heat, 3);
+
+    [Fact]
+    public void Heat_WithoutALimit_IsNone() =>
+        Assert.Equal(0, new IncidentState { MyIncidentCount = 40, TeamIncidentCount = null }.Heat);
+
+    private static IncidentState Spa(int total) => new()
+    {
+        MyIncidentCount = total, TeamIncidentCount = null, Limit = 150, FirstDriveThroughAt = 50, DriveThroughEvery = 20,
+    };
+
     private static TelemetrySnapshot Snapshot(int mine, int team)
     {
         var builder = new SyntheticMemoryBuilder();

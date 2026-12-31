@@ -20,6 +20,7 @@ public sealed class SlantedPlate : FrameworkElement
 
     private static readonly Brush Fill = Frozen("#262C36");
     private static readonly Brush Line = Frozen("#3A424E");
+    internal static readonly Color LineColor = ((SolidColorBrush)Line).Color;
     // The warning colour deep into the panel's own, rather than a tint over it: it keeps its figure
     // readable with the background faded out over a bright track.
     private static readonly Brush LitFill = Frozen("#E63C2D1B");
@@ -27,6 +28,14 @@ public sealed class SlantedPlate : FrameworkElement
     public static readonly DependencyProperty IsLitProperty = DependencyProperty.Register(
         nameof(IsLit), typeof(bool), typeof(SlantedPlate),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty TintProperty = DependencyProperty.Register(
+        nameof(Tint), typeof(Brush), typeof(SlantedPlate),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(
+        nameof(LineBrush), typeof(Brush), typeof(SlantedPlate),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty CutsLeftProperty = DependencyProperty.Register(
         nameof(CutsLeft), typeof(bool), typeof(SlantedPlate),
@@ -63,6 +72,21 @@ public sealed class SlantedPlate : FrameworkElement
     {
         get => (bool)GetValue(IsLitProperty);
         set => SetValue(IsLitProperty, value);
+    }
+
+    /// <summary>A colour of the panel's own over the plate, as strong as its alpha. Unlike the grey
+    /// it isn't background, so it doesn't fade with it.</summary>
+    public Brush? Tint
+    {
+        get => (Brush?)GetValue(TintProperty);
+        set => SetValue(TintProperty, value);
+    }
+
+    /// <summary>The line's colour, when it isn't the resting grey or the warning one.</summary>
+    public Brush? LineBrush
+    {
+        get => (Brush?)GetValue(LineBrushProperty);
+        set => SetValue(LineBrushProperty, value);
     }
 
     public bool CutsLeft
@@ -113,10 +137,16 @@ public sealed class SlantedPlate : FrameworkElement
             return;
         }
 
-        var line = IsLit ? StatePalette.Warning : Line;
+        var line = LineBrush ?? (IsLit ? StatePalette.Warning : Line);
         dc.PushOpacity(IsLit ? 1 : PanelBackground?.Opacity ?? 1);
-        dc.DrawGeometry(IsLit ? LitFill : Fill, null, Shape(width, height, lean));
+        var shape = Shape(width, height, lean);
+        dc.DrawGeometry(IsLit ? LitFill : Fill, null, shape);
         dc.Pop();
+        if (Tint is { } tint)
+        {
+            dc.DrawGeometry(tint, null, shape);
+        }
+
         if (CutsLeft && !FollowsPlate)
         {
             dc.DrawGeometry(line, null, CockpitDashboard.Slanted(new Rect(0, 0, lean + LineWidth, height), lean));

@@ -59,6 +59,43 @@ public sealed class IncidentState
             : Math.Clamp((double)(CountedTotal - thresholds.Previous) / (next - thresholds.Previous), 0, 1)
         : null;
 
+    /// <summary>The next limit is the end of the race, not another drive-through.</summary>
+    public bool IsDisqualificationNext => Limit is > 0 && NextLimit == Limit;
+
+    /// <summary>
+    /// How hot the count is, 0–1: how far it is towards the next penalty, and it cools down once a
+    /// drive-through is served. Not on the way to the disqualification: there the whole count
+    /// weighs, so at Spa's 12 h it goes from 130 to 150 already hot instead of starting afresh.
+    /// </summary>
+    public double Heat => Progress is not { } progress
+        ? 0
+        : IsDisqualificationNext
+            ? Math.Min(1, Math.Max(progress, (double)CountedTotal / Limit!.Value))
+            : progress;
+
+    /// <summary>Drive-throughs the count has already brought.</summary>
+    public int DriveThroughsServed => DriveThroughsUpTo(CountedTotal);
+
+    /// <summary>
+    /// The stretches the race is cut in, one per penalty: each drive-through and, last, the
+    /// disqualification. Without a disqualification there is always one more to come, so it is the
+    /// ones served, the one being run and the next. 0 when there is no limit ahead.
+    /// </summary>
+    public int StageCount => NextLimit is null
+        ? 0
+        : Limit is { } limit and > 0
+            ? DriveThroughsUpTo(limit - 1) + 1
+            : DriveThroughsServed + (DriveThroughEvery is > 0 ? 2 : 1);
+
+    /// <summary>The stretch being run, from 0. At or past the disqualification it stays on the last.</summary>
+    public int Stage => Math.Min(DriveThroughsServed, Math.Max(0, StageCount - 1));
+
+    private int DriveThroughsUpTo(int total) => FirstDriveThroughAt is not { } first || first <= 0 || total < first
+        ? 0
+        : DriveThroughEvery is { } every && every > 0
+            ? 1 + ((total - first) / every)
+            : 1;
+
     private (int Previous, int? Next) Thresholds
     {
         get

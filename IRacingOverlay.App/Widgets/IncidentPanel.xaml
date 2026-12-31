@@ -2,72 +2,151 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:IRacingOverlay.App.Localization"
+             xmlns:w="clr-namespace:IRacingOverlay.App.Widgets"
              x:Name="Root"
              xmlns:ov="clr-namespace:IRacingOverlay.App.Overlay">
-    <!-- Your count, the team's beside it in a team race, and the session's limit when it has one:
-         "4 / 17" on one baseline, the limit smaller and muted, with a thin bar under it filling
-         towards the limit in the severity colour. Captions only appear when there are two numbers
-         to tell apart. A new incident briefly swaps the title for what it was ("2x LOSS OF
-         CONTROL") and washes the panel in its colour. -->
+    <!-- The count that matters on a slanted plate (yours, or the team's in a team race), and beside
+         it the next penalty - "DT 50" a drive-through, "DQ 17" the disqualification - over a bar
+         with one stretch per penalty. Plate, figure and bar heat up together from grey to red.
+         A new incident takes the plate over with its points and says what it was; everything has
+         a fixed size, so the panel never changes. -->
     <UserControl.Resources>
-        <Style x:Key="Count" TargetType="TextBlock" BasedOn="{StaticResource DisplayValueSmall}">
-            <Setter Property="FontSize" Value="30"/>
-            <Setter Property="LineHeight" Value="32"/>
+        <Style TargetType="w:SlantedPlate">
+            <Setter Property="CutsLeft" Value="False"/>
+            <Setter Property="CutsRight" Value="True"/>
+            <Setter Property="RoundsTop" Value="True"/>
+            <Style.Triggers>
+                <!-- With the header on, the panel's top corners are the header's. -->
+                <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="RoundsTop" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
-        <!-- "/ 17": the limit, on the count's baseline. -->
-        <Style x:Key="LimitRun" TargetType="Run">
-            <Setter Property="FontSize" Value="17"/>
+        <Style TargetType="w:CenteredFigure">
+            <Setter Property="FontFamily" Value="{DynamicResource Theme.NumericFontFamily}"/>
+            <Setter Property="FontSize" Value="42"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource DisplayValueSmall}">
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="LineHeight" Value="21"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="LabelRun" TargetType="Run">
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{StaticResource Text.Muted}"/>
         </Style>
     </UserControl.Resources>
-    <ov:WidgetFrame Padding="12,6,12,9" Title="{loc:T widget.Incident.name}">
-        <Grid>
-            <!-- Under the text, out to the panel's edges (the negative margin undoes the padding). -->
-            <Border x:Name="AlertWash" Margin="-12,-6,-12,-9" CornerRadius="{DynamicResource Theme.PanelCornerRadius}"
-                    Opacity="0" IsHitTestVisible="False"/>
-            <StackPanel MinWidth="120">
-                <!-- Title and alert share one slot. The hidden sizer holds the longest alert, so the
-                     panel is always that wide and never resizes when one appears. -->
-                <Grid Margin="0,0,0,1">
-                    <TextBlock Text="{loc:T incident.2xLossOfControl}" Style="{StaticResource ColumnHeader}" FontWeight="Bold" Visibility="Hidden"/>
-                    <!-- With the header on, the name is already up there: the slot stays for the alerts. -->
-                    <TextBlock x:Name="TitleText" Text="{loc:T incident.incidents}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource ColumnHeader}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
-                                        <Setter Property="Visibility" Value="Hidden"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock x:Name="AlertText" Text="" Style="{StaticResource ColumnHeader}" FontWeight="Bold" Opacity="0"/>
+    <ov:WidgetFrame Title="{loc:T widget.Incident.name}">
+        <Grid Height="62" ClipToBounds="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="78"/>
+                <ColumnDefinition Width="*" MinWidth="119"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- The incident's colour spilling out of the plate. It starts under it and fades out
+                 before the right edge, clear of the panel's corners. -->
+            <Border x:Name="AlertWash" Grid.ColumnSpan="2" Margin="40,0,0,0" Opacity="0" IsHitTestVisible="False"/>
+
+            <w:SlantedPlate x:Name="Plate"/>
+            <!-- The right margin is what the cut takes at half height, so the figure is centred in what's left. -->
+            <DockPanel Margin="5,0,17,0">
+                <TextBlock x:Name="TeamCaption" DockPanel.Dock="Bottom" Text="{loc:T incident.team}" Style="{StaticResource ColumnHeader}"
+                           FontSize="11" HorizontalAlignment="Center" Margin="0,0,3,5" Visibility="Collapsed"/>
+                <w:CenteredFigure x:Name="TotalFigure" Text="–" Foreground="{StaticResource Text.Primary}">
+                    <w:CenteredFigure.RenderTransform>
+                        <ScaleTransform x:Name="TotalScale"/>
+                    </w:CenteredFigure.RenderTransform>
+                </w:CenteredFigure>
+            </DockPanel>
+
+            <StackPanel Grid.Column="1" Margin="3,0,12,0" VerticalAlignment="Center">
+                <!-- The limit and the incident's name share one slot. -->
+                <Grid Height="36">
+                    <Grid x:Name="Info" VerticalAlignment="Center">
+                        <!-- Nothing to tell beside the count: one line, the widget's name, or that there is
+                             no limit when the header already has the name. -->
+                        <TextBlock x:Name="AloneText" Visibility="Collapsed">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                    <Setter Property="FontSize" Value="17"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Text.Secondary}"/>
+                                    <Setter Property="Text" Value="{loc:T incident.incidents}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
+                                            <Setter Property="Text" Value="{loc:T incident.noLimit}"/>
+                                        </DataTrigger>
+                                        <!-- Without data there may well be a limit: it isn't said that there is none. -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True"/>
+                                                <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Text" Value=""/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel x:Name="Details">
+                            <!-- With the header on, the name is already up there. -->
+                            <TextBlock Text="{loc:T incident.incidents}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ColumnHeader}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding (ov:WidgetFrame.ShowHeader), RelativeSource={RelativeSource Self}}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <DockPanel LastChildFill="False">
+                                <TextBlock x:Name="LimitText" Style="{StaticResource Value}"><Run x:Name="LimitLabelRun" Style="{StaticResource LabelRun}"/><Run x:Name="LimitRun"/></TextBlock>
+                                <TextBlock x:Name="MineText" DockPanel.Dock="Right" Style="{StaticResource Value}" Visibility="Collapsed"><Run Text="{loc:T incident.you}" Style="{StaticResource LabelRun}"/><Run Text=" " FontSize="13"/><Run x:Name="MineRun"/></TextBlock>
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+                    <!-- Shrinks for a long word rather than widening the panel. -->
+                    <Viewbox x:Name="AlertBlock" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" Opacity="0">
+                        <Viewbox.RenderTransform>
+                            <TranslateTransform x:Name="AlertSlide"/>
+                        </Viewbox.RenderTransform>
+                        <TextBlock x:Name="AlertText" Style="{StaticResource Value}" FontSize="17" LineHeight="18" FontWeight="Bold"/>
+                    </Viewbox>
                 </Grid>
-                <StackPanel Orientation="Horizontal">
-                    <StackPanel>
-                        <TextBlock x:Name="MyCaption" Text="{loc:T incident.you}" Style="{StaticResource ColumnHeader}" FontSize="11" Visibility="Collapsed"/>
-                        <TextBlock x:Name="MyCountText" Style="{StaticResource Count}" RenderTransformOrigin="0.3,0.6">
-                            <TextBlock.RenderTransform>
-                                <ScaleTransform x:Name="MyCountScale"/>
-                            </TextBlock.RenderTransform>
-                            <Run x:Name="MyCountRun" Text="0"/><Run x:Name="MyLimitRun" Text="" Style="{StaticResource LimitRun}"/>
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel x:Name="TeamBlock" Margin="20,0,0,0" Visibility="Collapsed">
-                        <TextBlock Text="{loc:T incident.team}" Style="{StaticResource ColumnHeader}" FontSize="11"/>
-                        <TextBlock x:Name="TeamCountText" Style="{StaticResource Count}">
-                            <Run x:Name="TeamCountRun" Text="0"/><Run x:Name="TeamLimitRun" Text="" Style="{StaticResource LimitRun}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </StackPanel>
-                <!-- How close the counted total is to the limit; only when there is one. -->
-                <Border x:Name="LimitTrack" Style="{StaticResource MeterTrack}" Height="4" Margin="0,5,0,0" Visibility="Collapsed">
-                    <Rectangle x:Name="LimitFill" HorizontalAlignment="Left" Width="0" RadiusX="2" RadiusY="2"
-                               Fill="{StaticResource Text.Secondary}"/>
-                </Border>
+                <w:IncidentStageBar x:Name="Bar" Height="7" Margin="0,3,0,0" Visibility="Collapsed"/>
             </StackPanel>
+
+            <!-- The incident's points over the count. A slanted clip wipes it in and out. -->
+            <Grid x:Name="Flash" Opacity="0" IsHitTestVisible="False">
+                <w:SlantedPlate x:Name="FlashPlate"/>
+                <w:CenteredFigure x:Name="FlashFigure" FontSize="39" Margin="5,0,17,0">
+                    <w:CenteredFigure.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="FlashScale"/>
+                            <TranslateTransform x:Name="FlashShake"/>
+                        </TransformGroup>
+                    </w:CenteredFigure.RenderTransform>
+                </w:CenteredFigure>
+            </Grid>
+
+            <!-- A glint that crosses the panel as the incident lands. -->
+            <Rectangle x:Name="Glint" Grid.ColumnSpan="2" Width="44" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                        <GradientStop Color="#B3FFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.RenderTransform>
+                    <TransformGroup>
+                        <SkewTransform AngleX="-14"/>
+                        <TranslateTransform x:Name="GlintSlide"/>
+                    </TransformGroup>
+                </Rectangle.RenderTransform>
+            </Rectangle>
         </Grid>
     </ov:WidgetFrame>
 </UserControl>
